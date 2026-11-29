@@ -4,7 +4,7 @@ Le versioni 0.x sono beta: compilate dall'autore per prova, non pubblicate come 
 Numerazione: la cifra centrale sale con le funzioni nuove, l'ultima con le sole correzioni.
 Fino alla 0.3.0 il programma si chiamava "Previsione Tropo VHF" (TropoVHF).
 
-## 1.4.0 — 24/11/2026
+## 1.4.0 — 29/11/2026
 - Sensori dal vivo: le ricezioni dei webserver FM-DX pubblici (servers.fmdx.org, i 60 più vicini entro 1500 km, uno ogni 3 minuti) oltre i 150 km entrano nei corridoi dei 2 m e si vedono sulla mappa come linee viola «FM n km»; il proprio ricevitore AIS (frasi NMEA in UDP sulla porta 10110) segnala le navi oltre 1,5 volte l'orizzonte radio come linee azzurre «AIS n km». Conteggi e ultime ricezioni nella barra di stato; caselle nei Dettagli delle previsioni, FM-DX acceso e AIS spento di base (manuale § 4 ter).
 - AIS dalle stazioni costiere norvegesi (Kystverket, dati aperti NLOD) per chi non ha un ricevitore: solo ricezione da terra, scartate le ritrasmissioni dei ripetitori, distanza dalla stazione base più vicina come limite sicuro. Le ricezioni oltre 150 km entrano nei corridoi.
 - Confronto P.452: ora è il metodo completo della ITU-R P.452-18 (§ 4.1–4.6) con ΔN e N0 dal GFS, verificato con i 194 casi di prova ufficiali fino a 2 GHz: scarto medio 0,06 dB, massimo 0,54 dB. Corretti la frequenza nell'accoppiamento dei condotti (era in MHz invece che in GHz) e le quote della superficie liscia nella diffrazione. Anche il diffratto della previsione usa la superficie liscia corretta per gli ostacoli (manuale § 11).
