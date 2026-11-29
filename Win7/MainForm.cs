@@ -728,6 +728,7 @@ public sealed partial class MainForm : Form
         }
         Seg("mqtt", () => GoTo("collect", "psk"));
         Seg("udp", () => GoTo("collect", "udp"));
+        Seg("fmdx", null); Seg("ais", null);
         Seg("pressure", null); Seg("tropo", null); Seg("call3", () => GoTo("collect", "calls")); Seg("other", null);
         Seg("error", () => { try { System.Diagnostics.Process.Start(ErrorLog.FilePath); } catch { } });
         Seg("version", () => Updater.CheckNow());
@@ -765,6 +766,19 @@ public sealed partial class MainForm : Form
         var u = _st.Udp;
         Set("udp", $"{Dot(u.Running)} UDP {u.ListenPort}→{u.ForwardPort}", u.Running ? (u.Packets > 0 ? _th.Ok : _th.Muted) : u.LastError != "" ? _th.Bad : _th.Muted,
             (u.Running ? (u.Packets > 0 ? (Lang.Tr("in ascolto, {0} pacchetti", "listening, {0} packets", u.Packets)) : (Lang.Tr("in ascolto, ma WSJT-X / JTDX / MSHV non mandano ancora nulla: controlla Impostazioni → Reporting → UDP Server", "listening, but nothing received yet: check Settings → Reporting → UDP Server"))) : Why(u.LastError)) + Click);
+        {
+            // 1.4: sensori in diretta (FM-DX e AIS)
+            var nowS = Clock.UtcNow;
+            var fm = _st.FmDx; var fh = _st.FmDxOn ? fm.Recent(nowS) : new List<SensorHit>();
+            Set("fmdx", _st.FmDxOn ? $"{Dot(fm.Running && fm.Answers > 0)} FM-DX {fh.Count}" : "", fm.Answers > 0 ? (fh.Count > 0 ? _th.Ok : _th.Muted) : fm.LastError != "" ? _th.Bad : _th.Muted,
+                Lang.Tr("Webserver FM-DX interrogati: {0}, risposte {1}. Ricezioni oltre 150 km nell'ultima ora: {2}.", "FM-DX webservers polled: {0}, answers {1}. Receptions beyond 150 km in the last hour: {2}.", fm.Servers, fm.Answers, fh.Count) +
+                string.Concat(fh.Take(8).Select(x => $"\n{x.T:HH:mm} {x.Rx} ← {x.Tx}, {x.FreqMHz:0.0} MHz, {x.Km:0} km, {x.Sig:0} dBf")) + (fm.LastError != "" ? "\n" + fm.LastError : ""));
+            var ai = _st.Ais; var ah = (_st.AisOn || _st.AisNetOn) ? ai.Recent(nowS) : new List<SensorHit>(); var (ships, maxKm) = ai.Stats(nowS);
+            Set("ais", (_st.AisOn || _st.AisNetOn) ? $"{Dot(ai.Running || ai.NetRunning)} AIS {ships}/{ah.Count}" : "", (ai.Running || ai.NetRunning) ? (ah.Count > 0 ? _th.Ok : _th.Muted) : (ai.LastError != "" || ai.NetError != "") ? _th.Bad : _th.Muted,
+                (!_st.AisOn ? "" : ai.Running ? Lang.Tr("In ascolto sulla porta UDP {0}: {1} frasi, {2} posizioni. Navi nell'ultima ora: {3}, la più lontana a {4:0} km; oltre l'orizzonte: {5}.", "Listening on UDP port {0}: {1} sentences, {2} positions. Ships in the last hour: {3}, farthest {4:0} km; beyond the horizon: {5}.", ai.Port, ai.Sentences, ai.Positions, ships, maxKm, ah.Count)
+                        : Lang.Tr("Non in ascolto sulla porta UDP {0}.", "Not listening on UDP port {0}.", ai.Port) + (ai.LastError != "" ? " " + ai.LastError : "")) + (!_st.AisNetOn ? "" : (_st.AisOn ? "\n" : "") + Lang.Tr("Kystverket (Norvegia): {0} frasi, {1} posizioni, {2} stazioni base note.", "Kystverket (Norway): {0} sentences, {1} positions, {2} known base stations.", ai.NetSentences, ai.NetPositions, ai.Bases) + (ai.NetError != "" ? " " + ai.NetError : "")) +
+                string.Concat(ah.Take(8).Select(x => $"\n{x.T:HH:mm} {(x.Rx == "QTH" ? "" : x.Rx + " → ")}{x.Tx}: {x.Km:0} km, {x.Ratio:0.0}×")));
+        }
         Set("pressure", _st.Pressure.Status, _th.Muted);
         Set("tropo", _st.Tropo.Status, _th.Muted);
         bool callBad = _st.CallDb.Ready && (_st.CallDb.Error != "" || _st.CallDb.Count == 0);
@@ -782,9 +796,9 @@ public sealed partial class MainForm : Form
     {
         var summary = ErrorLog.PendingSummary.Replace("\n", " · ");
         ErrorLog.ClearPending();
-        var r = MessageBox.Show(this, Lang.Tr("L'ultima volta il programma ha annotato un errore ({0}).\r\n\r\nVuoi inviare il rapporto agli autori? Si apre il browser su una segnalazione GitHub già compilata, con nominativo, locatore e nome utente del PC tolti: controlli il testo e premi Invia (serve un account GitHub gratuito).\r\n\r\nIl registro completo è in {1}.", "Last time the program logged an error ({0}).\r\n\r\nSend the report to the authors? The browser opens a prefilled GitHub issue with call, locator and PC user name removed (a free GitHub account is needed).\r\n\r\nThe full log is in {1}.", summary, ErrorLog.FilePath),
+        var r = MessageBox.Show(this, Lang.Tr("L'ultima volta il programma ha annotato un errore ({0}).\r\n\r\nVuoi inviare il rapporto agli autori? Si apre il browser su una segnalazione GitHub già compilata, con nominativo, locatore e nome utente del PC tolti: controlli il testo e premi Invia (serve un account GitHub gratuito).\r\n\r\nIl registro completo è in {1}.", "Last time the program logged an error ({0}).\r\n\r\nSend the report to the authors? The browser opens a prefilled GitHub issue with call, locator and PC user name removed (a free GitHub account is needed).\r\n\r\nThe full log is in {1}.", summary, ErrorLog.FilePath) + "\r\n\r\n" + Lang.Tr("Il rapporto completo viene copiato negli appunti: se nella segnalazione il testo è accorciato, incollalo con Ctrl+V.", "The full report is copied to the clipboard: if the text in the issue is shortened, paste it with Ctrl+V."),
             Lang.Tr("Rapporto di errore", "Error report"), MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-        if (r == DialogResult.Yes) try { System.Diagnostics.Process.Start(ErrorLog.IssueUrl(_st.Call, _st.Loc)); } catch (Exception ex) { ErrorLog.Write(ex, "apertura del browser"); }
+        if (r == DialogResult.Yes) try { try { Clipboard.SetText(ErrorLog.FullReport(_st.Call, _st.Loc)); } catch { } System.Diagnostics.Process.Start(ErrorLog.IssueUrl(_st.Call, _st.Loc)); } catch (Exception ex) { ErrorLog.Write(ex, "apertura del browser"); }
     }
 
     bool _restartAsked;

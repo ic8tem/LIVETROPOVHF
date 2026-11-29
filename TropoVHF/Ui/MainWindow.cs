@@ -35,10 +35,32 @@ public sealed partial class MainWindow : Window
     readonly Dictionary<string, Control> _tabContent = new();
     readonly Dictionary<string, Button> _tabButtons = new();
 
+    void WheelToPanel(object sender, Avalonia.Input.PointerWheelEventArgs e)
+    {
+        if (e.Handled || Math.Abs(e.Delta.Y) < 1e-6) return;
+        for (var v = e.Source as Avalonia.Visual; v != null; v = Avalonia.VisualTree.VisualExtensions.GetVisualParent(v))
+        {
+            if (v is MapView || v is ProfileView || v is Slider) return;           // hanno il loro uso della rotella
+            if (v is ComboBox cb && cb.IsDropDownOpen) return;
+            if (v is ScrollViewer sv && sv.Extent.Height > sv.Viewport.Height + 0.5)
+            {
+                double max = sv.Extent.Height - sv.Viewport.Height;
+                double y = Math.Clamp(sv.Offset.Y - e.Delta.Y * 50 * UiScale.F, 0, max);
+                if (Math.Abs(y - sv.Offset.Y) < 0.01) continue;                  // già in fondo o in cima: prova il pannello che lo contiene
+                sv.Offset = new Vector(sv.Offset.X, y);
+                e.Handled = true;
+                return;
+            }
+        }
+    }
+
     public MainWindow()
     {
         _st = new AppState();
         Lang.Current = _st.LangCode;
+        // 1.4 — la rotella scorre il pannello sotto il puntatore anche quando è sopra una casella di testo o un'etichetta
+        // (prima scorreva solo dopo aver cliccato un pulsante del pannello)
+        AddHandler(Avalonia.Input.InputElement.PointerWheelChangedEvent, WheelToPanel, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         _th = Palette.Get(_st.ThemeKey);
         _map = new MapView(_st, _th);
         _map.SelectionChanged += () => { RefreshInfoCard(); RefreshSpotList(); };
@@ -115,9 +137,14 @@ public sealed partial class MainWindow : Window
             Title = Lang.Tr("Rapporto di errore", "Error report"), Width = 600, SizeToContent = SizeToContent.Height, CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = B(_th.Panel), ShowInTaskbar = false, Icon = Splash.AppIcon()
         };
-        var t = TB(Lang.Tr("L'ultima volta il programma ha annotato un errore ({0}).\n\nPuoi inviare il rapporto agli autori: si apre il browser su una segnalazione GitHub già compilata, con nominativo, locatore e nome utente del PC tolti. Controlli il testo e premi Invia (serve un account GitHub gratuito). Il registro completo è in {1}.", "Last time the program logged an error ({0}).\n\nYou can send the report to the authors: the browser opens a prefilled GitHub issue, with call, locator and PC user name removed. Check the text and press Submit (a free GitHub account is needed). The full log is in {1}.", summary, ErrorLog.FilePath), 13, _th.Text);
+        var t = TB(Lang.Tr("L'ultima volta il programma ha annotato un errore ({0}).\n\nPuoi inviare il rapporto agli autori: si apre il browser su una segnalazione GitHub già compilata, con nominativo, locatore e nome utente del PC tolti. Controlli il testo e premi Invia (serve un account GitHub gratuito). Il registro completo è in {1}.", "Last time the program logged an error ({0}).\n\nYou can send the report to the authors: the browser opens a prefilled GitHub issue, with call, locator and PC user name removed. Check the text and press Submit (a free GitHub account is needed). The full log is in {1}.", summary, ErrorLog.FilePath) + "\n\n" + Lang.Tr("Il rapporto completo viene copiato negli appunti: se nella segnalazione il testo è accorciato, incollalo con Ctrl+V.", "The full report is copied to the clipboard: if the text in the issue is shortened, paste it with Ctrl+V."), 13, _th.Text);
         t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(20, 18, 20, 16);
-        var send = PrimaryButton(Lang.Tr("Invia il rapporto", "Send report"), () => { OpenUrl(ErrorLog.IssueUrl(_st.Call, _st.Loc)); dlg.Close(); });
+        var send = PrimaryButton(Lang.Tr("Invia il rapporto", "Send report"), async () =>
+        {
+            // il rapporto completo negli appunti: l'indirizzo per GitHub porta solo l'inizio (limite di circa 8 KB)
+            try { var cb = TopLevel.GetTopLevel(this)?.Clipboard; if (cb != null) await cb.SetTextAsync(ErrorLog.FullReport(_st.Call, _st.Loc)); } catch { }
+            OpenUrl(ErrorLog.IssueUrl(_st.Call, _st.Loc)); dlg.Close();
+        });
         var file = OutlineButton(Lang.Tr("Apri il registro", "Open log"), () => OpenUrl(ErrorLog.FilePath));
         var no = OutlineButton(Lang.Tr("No, grazie", "No, thanks"), () => dlg.Close());
         dlg.Content = new StackPanel { Children = { t, new Border { Background = B(_th.Chip), BorderBrush = B(_th.Line), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(16, 10),
@@ -880,7 +907,7 @@ public sealed partial class MainWindow : Window
         string first = null;
         foreach (var kv in _docFiles)
         {
-            if (!_docText.TryGetValue(kv.Key, out var txt)) _docText[kv.Key] = txt = DocView.LoadResource(kv.Value) ?? "";
+            if (!_docText.TryGetValue(kv.Key + "|" + Lang.Current, out var txt)) _docText[kv.Key + "|" + Lang.Current] = txt = DocView.LoadResource(kv.Value) ?? "";
             int n = 0;
             if (q.Length >= 3) for (int i = txt.IndexOf(q, StringComparison.OrdinalIgnoreCase); i >= 0; i = txt.IndexOf(q, i + q.Length, StringComparison.OrdinalIgnoreCase)) n++;
             if (n > 0 && first == null) first = kv.Key;
@@ -959,6 +986,7 @@ public sealed partial class MainWindow : Window
         }
         Seg("mqtt", () => GoTo("collect", "psk"));
         Seg("udp", () => GoTo("collect", "udp"));
+        Seg("fmdx", null); Seg("ais", null);
         Seg("pressure", null); Seg("tropo", null); Seg("call3", () => GoTo("collect", "calls"));
         Seg("other", null);
         Seg("error", () => OpenUrl(ErrorLog.FilePath), Lang.Tr("Clic: apri il registro degli errori", "Click: open the error log"));
@@ -2208,8 +2236,11 @@ public sealed partial class MainWindow : Window
             void Set(string id, string text, Color col, string tip = null)
             {
                 if (!_statusSegs.TryGetValue(id, out var t)) return;
-                t.Text = text; t.Foreground = B(col); t.IsVisible = text != "";
-                if (tip != null) ToolTip.SetTip(t, tip);
+                // 1.4.0: si tocca la barra solo se qualcosa è cambiato (prima testo, colore e suggerimento ogni secondo)
+                if (t.Text != text) t.Text = text;
+                if (!(t.Foreground is ISolidColorBrush sb && sb.Color == col)) t.Foreground = B(col);
+                t.IsVisible = text != "";
+                if (tip != null && !Equals(ToolTip.GetTip(t), tip)) ToolTip.SetTip(t, tip);
             }
             string Why(string err)
             {
@@ -2231,6 +2262,19 @@ public sealed partial class MainWindow : Window
             Set("udp", $"{Dot(u.Running)} UDP {u.ListenPort}→{u.ForwardPort}", u.Running ? (u.Packets > 0 ? _th.Ok : _th.Muted) : u.LastError != "" ? _th.Bad : _th.Muted,
                 (u.Running ? (u.Packets > 0 ? (Lang.Tr("in ascolto, {0} pacchetti ricevuti", "listening, {0} packets", u.Packets)) : (Lang.Tr("in ascolto, ma WSJT-X / JTDX / MSHV non mandano ancora nulla: controlla in quei programmi Impostazioni → Reporting → UDP Server (indirizzo e porta)", "listening, but WSJT-X / JTDX / MSHV send nothing yet: check Settings → Reporting → UDP Server")))
                            : Why(u.LastError)) + (Lang.Tr("\nClic: apri la fonte", "\nClick: open the source")));
+            {
+                // 1.4: sensori in diretta (FM-DX e AIS)
+                var nowS = Clock.UtcNow;
+                var fm = _st.FmDx; var fh = _st.FmDxOn ? fm.Recent(nowS) : new List<SensorHit>();
+                Set("fmdx", _st.FmDxOn ? $"{Dot(fm.Running && fm.Answers > 0)} FM-DX {fh.Count}" : "", fm.Answers > 0 ? (fh.Count > 0 ? _th.Ok : _th.Muted) : fm.LastError != "" ? _th.Bad : _th.Muted,
+                    Lang.Tr("Webserver FM-DX interrogati: {0}, risposte {1}. Ricezioni oltre 150 km nell'ultima ora: {2}.", "FM-DX webservers polled: {0}, answers {1}. Receptions beyond 150 km in the last hour: {2}.", fm.Servers, fm.Answers, fh.Count) +
+                    string.Concat(fh.Take(8).Select(x => $"\n{x.T:HH:mm} {x.Rx} ← {x.Tx}, {x.FreqMHz:0.0} MHz, {x.Km:0} km, {x.Sig:0} dBf")) + (fm.LastError != "" ? "\n" + fm.LastError : ""));
+                var ai = _st.Ais; var ah = (_st.AisOn || _st.AisNetOn) ? ai.Recent(nowS) : new List<SensorHit>(); var (ships, maxKm) = ai.Stats(nowS);
+                Set("ais", (_st.AisOn || _st.AisNetOn) ? $"{Dot(ai.Running || ai.NetRunning)} AIS {ships}/{ah.Count}" : "", (ai.Running || ai.NetRunning) ? (ah.Count > 0 ? _th.Ok : _th.Muted) : (ai.LastError != "" || ai.NetError != "") ? _th.Bad : _th.Muted,
+                    (!_st.AisOn ? "" : ai.Running ? Lang.Tr("In ascolto sulla porta UDP {0}: {1} frasi, {2} posizioni. Navi nell'ultima ora: {3}, la più lontana a {4:0} km; oltre l'orizzonte: {5}.", "Listening on UDP port {0}: {1} sentences, {2} positions. Ships in the last hour: {3}, farthest {4:0} km; beyond the horizon: {5}.", ai.Port, ai.Sentences, ai.Positions, ships, maxKm, ah.Count)
+                                : Lang.Tr("Non in ascolto sulla porta UDP {0}.", "Not listening on UDP port {0}.", ai.Port) + (ai.LastError != "" ? " " + ai.LastError : "")) + (!_st.AisNetOn ? "" : (_st.AisOn ? "\n" : "") + Lang.Tr("Kystverket (Norvegia): {0} frasi, {1} posizioni, {2} stazioni base note.", "Kystverket (Norway): {0} sentences, {1} positions, {2} known base stations.", ai.NetSentences, ai.NetPositions, ai.Bases) + (ai.NetError != "" ? " " + ai.NetError : "")) +
+                    string.Concat(ah.Take(8).Select(x => $"\n{x.T:HH:mm} {(x.Rx == "QTH" ? "" : x.Rx + " → ")}{x.Tx}: {x.Km:0} km, {x.Ratio:0.0}×")));
+            }
             Set("pressure", _st.Pressure.Status, _th.Muted);
             Set("tropo", _st.Tropo.Status, _th.Muted);
             bool callBad = _st.CallDb.Ready && (_st.CallDb.Error != "" || _st.CallDb.Count == 0);
