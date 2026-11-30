@@ -51,7 +51,7 @@ public sealed partial class MainWindow
 
     static string L(string it, string en, params object[] a) => Lang.Tr(it, en, a);
 
-    double FcFreq => _st.S.Get("fc_band", "144") switch { "432" => 432.2, "1296" => 1296.2, _ => 144.3 };
+    double FcFreq => _st.S.Get("fc_band", "144") switch { "222" => 222.1, "432" => 432.2, "1296" => 1296.2, "2320" => 2320.1, _ => 144.3 };
     int FcHours { get => _st.S.GetInt("fc_hours", 0); set => _st.S.SetInt("fc_hours", value); }
     DateTime FcTime { get { var n = Clock.UtcNow; var b = _own?.Hist != null ? _own.Hist.StartUtc : new DateTime(n.Year, n.Month, n.Day, n.Hour, 0, 0, DateTimeKind.Utc); return b.AddHours(FcHours); } }
 
@@ -126,11 +126,11 @@ public sealed partial class MainWindow
         col.Children.Add(help);
 
         // banda
-        var bands = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 0 };
+        var bands = new WrapPanel { Orientation = Orientation.Horizontal };   // 1.5.0: cinque bande, vanno a capo se il pannello è stretto
         _fcBandBtns.Clear();
-        foreach (var b in new[] { "144", "432", "1296" })
+        foreach (var b in AppState.FcBands)
         {
-            var tb = new ToggleButton { Content = b + " MHz", IsChecked = _st.S.Get("fc_band", "144") == b, Padding = new Thickness(14, 4), CornerRadius = new CornerRadius(0) };
+            var tb = new ToggleButton { Content = b + " MHz", IsChecked = _st.S.Get("fc_band", "144") == b, Padding = new Thickness(10, 4), CornerRadius = new CornerRadius(0) };
             ToolTip.SetTip(tb, L("Banda della previsione e del calcolo: cambia i colori della mappa (i condotti intrappolano meglio le frequenze alte), il guadagno delle yagi e il rumore.", "Band for the forecast and the computation: changes the map colours (ducts trap higher frequencies better), the yagi gain and the noise."));
             tb.Click += (_, _) => { _st.S.Set("fc_band", b); foreach (var x in _fcBandBtns) x.IsChecked = (string)x.Content == b + " MHz"; FcRefreshGains(); _fcMap?.InvalidateVisual(); };
             _fcBandBtns.Add(tb); bands.Children.Add(tb);
@@ -767,7 +767,7 @@ public sealed partial class MainWindow
             {
                 var h = _own.Hist;
                 _fcMap?.ShowBox(h.LatMin, h.LatMax, h.LonMin, h.LonMax);
-                _st.S.Set("fc_band", h.FreqMHz >= 1000 ? "1296" : h.FreqMHz >= 400 ? "432" : "144");
+                _st.S.Set("fc_band", AppState.BandOf(h.FreqMHz));
                 foreach (var x in _fcBandBtns) x.IsChecked = (string)x.Content == _st.S.Get("fc_band", "144") + " MHz"; FcRefreshGains();
                 FcSetStatus(L("Caso storico: ", "Historical case: ") + h.Name + " — " + h.Note + L(". Premi «Aggiorna previsione» per scaricare i profili d'archivio.", ". Press «Update forecast» to download the archive profiles."));
             }

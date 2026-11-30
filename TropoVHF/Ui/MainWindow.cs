@@ -1668,7 +1668,7 @@ public sealed partial class MainWindow : Window
         var tls = Check("TLS (1884)", m.UseTls, v => { m.UseTls = v; port.Value = v ? 1884 : 1883; });
         tls.Margin = new Thickness(0, 0, 14, 6);
         row.Children.Add(tls);
-        foreach (var b in new[] { "144", "222", "432" })
+        foreach (var b in new[] { "144", "222", "432", "1296", "2320" })
         {
             var cb = Check(b + " MHz", m.EnabledBands.Contains(b), v => { if (v) m.EnabledBands.Add(b); else m.EnabledBands.Remove(b); });
             cb.Margin = new Thickness(0, 0, 12, 6);

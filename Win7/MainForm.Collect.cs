@@ -139,7 +139,7 @@ public sealed partial class MainForm
         var port = Port(m.Port, v => m.Port = v);
         row.Controls.Add(Labeled(Lang.T("port"), port));
         row.Controls.Add(Chk("TLS (1884)", m.UseTls, v => { m.UseTls = v; port.Value = v ? 1884 : 1883; }));
-        foreach (var b in new[] { "144", "222", "432" })
+        foreach (var b in new[] { "144", "222", "432", "1296", "2320" })
         {
             var bb = b;
             row.Controls.Add(Chk(b + " MHz", m.EnabledBands.Contains(b), v => { if (v) m.EnabledBands.Add(bb); else m.EnabledBands.Remove(bb); }));

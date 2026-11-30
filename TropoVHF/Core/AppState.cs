@@ -132,14 +132,22 @@ public sealed class AppState
         Mqtt.UseTls = S.GetBool("mqtt_tls", false);
         Mqtt.Reconnect = S.GetBool("mqtt_recon", true);
         Mqtt.AutoStart = S.GetBool("mqtt_auto", true);
-        var bandNames = S.Get("mqtt_band_names", "144=2m;222=1.25m;432=70cm");
+        var bandNames = S.Get("mqtt_band_names", "144=2m;222=1.25m;432=70cm;1296=23cm;2320=13cm");
+        // 1.5.0: chi ha già il file delle impostazioni riceve anche i nomi dei topic delle bande nuove
+        foreach (var (b, t) in new[] { ("1296", "23cm"), ("2320", "13cm") })
+            if (!bandNames.Split(';').Any(x => x.Trim().StartsWith(b + "=", StringComparison.Ordinal))) bandNames += ";" + b + "=" + t;
         Mqtt.BandTopics.Clear();
         foreach (var kv in bandNames.Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             var p = kv.Split('=');
             if (p.Length == 2) Mqtt.BandTopics[p[0].Trim()] = p[1].Trim();
         }
-        Mqtt.EnabledBands = new HashSet<string>(S.Get("mqtt_bands", "144,222,432").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()));
+        Mqtt.EnabledBands = new HashSet<string>(S.Get("mqtt_bands", "144,222,432,1296,2320").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()));
+        if (!S.GetBool("mqtt_bands_150", false))   // 1.5.0: una volta sola, accende anche 1296 e 2320 a chi aveva le bande di prima
+        {
+            Mqtt.EnabledBands.Add("1296"); Mqtt.EnabledBands.Add("2320");
+            S.SetBool("mqtt_bands_150", true);
+        }
         Logs["mqtt"] = new();
         Mqtt.Log += t => AddLog("mqtt", t, LineClass.Other);
         Mqtt.StateChanged += () => { Dirty = true; LogsDirty = true; };
@@ -742,5 +750,8 @@ public sealed class AppState
         Archive.Dispose();
     }
 
-    public static string BandOf(double fMHz) => fMHz < 200 ? "144" : fMHz < 600 ? "432" : "1296";
+    public static string BandOf(double fMHz) => fMHz < 200 ? "144" : fMHz < 300 ? "222" : fMHz < 600 ? "432" : fMHz < 1800 ? "1296" : "2320";
+
+    /// <summary>Bande della previsione propria e del calcolo di tratta (1.5.0: aggiunte 222 e 2320 MHz).</summary>
+    public static readonly string[] FcBands = { "144", "222", "432", "1296", "2320" };
 }
