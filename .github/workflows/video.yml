@@ -1,0 +1,44 @@
+name: Fotografie per la videolezione
+on:
+  push:
+    branches: [ video-140 ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Compila
+        shell: pwsh
+        run: dotnet publish TropoVHF/TropoVHF.csproj -c Release -r win-x64 --self-contained true -p:Version=1.4.0 -p:DebugType=none -o publish -clp:NoSummary
+      - name: Fotografie (italiano e inglese)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          foreach ($l in @("it","en")) {
+            $d = "$env:RUNNER_TEMP\v-$l"
+            Copy-Item -Recurse publish $d
+            Set-Content "$d\LIVETROPOVHF.ini" "call=IC8TEM`r`nloc=JN70CN83CL`r`nlang=$l`r`nupdates=0`r`nfc_band=144`r`nfc_rx_loc=JM49NF`r`nfc_tx_agl=12`r`nfc_rx_agl=10`r`nfmdx_on=1"
+            $env:LIVETROPOVHF_VIDEO = "$PWD\shots\$l"
+            $p = Start-Process "$d\LIVETROPOVHF.exe" -PassThru
+            $ok = $p.WaitForExit(1800000)
+            if (-not $ok) { Stop-Process -Id $p.Id -Force; Add-Content "shots\$l\registro.txt" "fermato dopo 30 minuti" }
+            if (Test-Path "$d\errore-avvio.txt") { Copy-Item "$d\errore-avvio.txt" "shots\$l\" }
+            if (Test-Path "$d\Dati\previsioni-calcoli.log") { Copy-Item "$d\Dati\previsioni-calcoli.log" "shots\$l\" }
+          }
+      - name: Ramo video-140-out
+        if: always()
+        shell: pwsh
+        run: |
+          git config user.name "IC8TEM"; git config user.email "ic8tem@users.noreply.github.com"
+          git checkout --orphan video-140-out
+          git rm -rf --cached . > $null
+          git add -f shots
+          git commit -m "fotografie per la videolezione 1.4.0 ($env:GITHUB_SHA)"
+          git push -f origin video-140-out

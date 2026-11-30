@@ -116,6 +116,7 @@ public sealed partial class MainWindow : Window
         Opened += (_, _) => DispatcherTimer.RunOnce(async () => { if (ErrorLog.HasPending && IsVisible) await AskSendErrorReport(); }, TimeSpan.FromSeconds(4));
         // versione nuova installata: riavviare adesso (obbligatoria: la finestra blocca)
         Updater.Installed += (v, mandatory) => Dispatcher.UIThread.Post(async () => await AskRestart(v, mandatory));
+        VideoModeInit();   // solo sul ramo video-140
     }
 
     string _lastErrorNote = ""; DateTime _lastErrorAt;
