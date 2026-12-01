@@ -139,6 +139,11 @@ public partial class MainWindow
             });
             await Task.Delay(2000);
             await ResultShots("righe", 6);
+            // tutte le righe del calcolo: compare anche «Verifica con radiosonde»
+            await OnUi(() => { _st.S.SetBool("fc_full", true); if (_fcLast != null) FcShowResult(_fcLast); });
+            await Task.Delay(2000);
+            await ResultShots("tutte", 10);
+            await OnUi(() => { _st.S.SetBool("fc_full", false); if (_fcLast != null) FcShowResult(_fcLast); });
             await OnUi(() => { var sv = ResultsScroll(); if (sv != null) sv.Offset = new Vector(0, 0); });
             await OnUi(() => ShowTab("map"));
             await Task.Delay(3000);
