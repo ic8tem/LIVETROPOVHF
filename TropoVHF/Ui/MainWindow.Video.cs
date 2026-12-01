@@ -23,7 +23,12 @@ public partial class MainWindow
         if (string.IsNullOrEmpty(_vidDir)) return;
         Directory.CreateDirectory(_vidDir);
         Width = 1600; Height = 900; WindowState = WindowState.Normal; Position = new PixelPoint(0, 0);
-        Opened += (_, _) => _ = Task.Run(VideoScript);
+        Opened += (_, _) =>
+        {
+            // lo schermo del runner può essere più piccolo: si riprova dopo l'apertura
+            DispatcherTimer.RunOnce(() => { Position = new PixelPoint(0, 0); Width = 1600; Height = 900; }, TimeSpan.FromSeconds(1));
+            _ = Task.Run(VideoScript);
+        };
     }
 
     void VLog(string s)
@@ -41,7 +46,7 @@ public partial class MainWindow
             try
             {
                 var w = (int)Math.Round(Bounds.Width); var h = (int)Math.Round(Bounds.Height);
-                using var rtb = new RenderTargetBitmap(new PixelSize(w, h), new Vector(96, 96));
+                using var rtb = new RenderTargetBitmap(new PixelSize(w * 2, h * 2), new Vector(192, 192));   // doppia risoluzione
                 rtb.Render(this);
                 var f = Path.Combine(_vidDir, $"{++_vidN:00}-{name}.png");
                 rtb.Save(f);
@@ -66,6 +71,28 @@ public partial class MainWindow
 
     ScrollViewer ResultsScroll() => _fcResults?.GetVisualAncestors().OfType<ScrollViewer>().FirstOrDefault();
 
+    /// <summary>Fotografie del risultato: dall'intestazione «Risultato» in giù, mezza finestra alla volta.</summary>
+    async Task ResultShots(string name, int steps)
+    {
+        double top = 0, vp = 0, max = 0;
+        await OnUi(() =>
+        {
+            var sv = ResultsScroll();
+            if (sv?.Content is Visual content && _fcResults.Children.Count > 0)
+            {
+                var p = _fcResults.Children[0].TranslatePoint(new Point(0, 0), content);
+                top = Math.Max(0, (p?.Y ?? 0) - 8); vp = sv.Viewport.Height; max = Math.Max(0, sv.Extent.Height - sv.Viewport.Height);
+            }
+        });
+        for (int i = 0; i < steps; i++)
+        {
+            double y = Math.Min(max, top + i * vp * 0.5);
+            await OnUi(() => { var sv = ResultsScroll(); if (sv != null) sv.Offset = new Vector(0, y); });
+            await Shot($"{name}-{i}");
+            if (y >= max) break;
+        }
+    }
+
     async Task ScrollShots(string name, int steps)
     {
         double max = 0;
@@ -85,10 +112,12 @@ public partial class MainWindow
             VLog("inizio");
             await Task.Delay(14000);                       // avviso iniziale (si chiude da solo dopo 10 s)
             await OnUi(() => ShowTab("map"));
+            await OnUi(() => _map.ShowBox(34, 50, -2, 24));
             await Task.Delay(60000);                       // spot dal vivo, FM-DX, corridoi
             await Shot("mappa");
             await OnUi(() => ShowTab("fc"));
             await WaitFor(() => _own.HasData, 420, "griglia della previsione");
+            await OnUi(() => { _fcMap?.ShowBox(35, 47, 3, 19); _fcMap?.InvalidateVisual(); });
             await Task.Delay(5000);
             await Shot("previsione");
             // la verifica con le radiosonde parte qui e lavora in sottofondo
@@ -100,9 +129,16 @@ public partial class MainWindow
             await Task.Delay(3000);
             await Shot("risultato");
             await WaitFor(() => Radiosonde.Last != null, 300, "verifica con le radiosonde");
-            await OnUi(() => { if (_fcLast != null) FcShowResult(_fcLast); });
+            await Task.Delay(3000);
+            await OnUi(() =>
+            {
+                if (_fcLast == null) return;
+                var c = FcConfidence(_fcLast);
+                VLog($"radiosonde: {(Radiosonde.Last == null ? "nessuna" : $"errore «{Radiosonde.Last.Error}» skill {Radiosonde.Last.Skill:0.00}")}; affidabilità {(c == null ? "—" : ForecastText.ConfidenceText(c))}; sonde nella riga {(c?.Sonde != null)}");
+                FcShowResult(_fcLast);
+            });
             await Task.Delay(2000);
-            await ScrollShots("righe", 6);
+            await ResultShots("righe", 6);
             await OnUi(() => { var sv = ResultsScroll(); if (sv != null) sv.Offset = new Vector(0, 0); });
             await OnUi(() => ShowTab("map"));
             await Task.Delay(3000);
@@ -111,6 +147,6 @@ public partial class MainWindow
         }
         catch (Exception ex) { VLog("ERRORE " + ex); }
         await Task.Delay(1000);
-        await OnUi(() => Close());
+        Environment.Exit(0);
     }
 }
