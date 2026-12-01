@@ -354,7 +354,7 @@ public sealed partial class MainForm
             _udpStatus.Text = u.Running ? $"{Lang.T("u.listening_on")} {u.ListenAddress}:{u.ListenPort}" + (u.Forward ? $" · {Lang.T("u.forward_to")} {u.ForwardAddress}:{u.ForwardPort}" : "") : (u.LastError != "" ? u.LastError : Lang.T("u.stopped"));
             _udpStatus.ForeColor = C(u.Running ? _th.Ok : u.LastError != "" ? _th.Bad : _th.Muted);
             var dial = u.DialHz > 0 ? $"{u.DialHz / 1e6:0.000000} MHz {u.DialMode}" : "—";
-            _udpInfo.Text = $"{(u.ProgramId == "" ? "—" : u.ProgramId + " " + u.ProgramVersion)}   ·   {dial}   ·   {Lang.T("u.packets")} {u.Packets}   ·   {Lang.T("u.forwarded")} {u.Forwarded}   ·   decode {u.Decodes}";
+            _udpInfo.Text = $"{(u.ProgramId == "" ? "—" : u.ProgramId + " " + u.ProgramVersion)}   ·   {dial}   ·   {Lang.T("u.packets")} {u.Packets}   ·   {Lang.T("u.forwarded")} {u.Forwarded}   ·   decode {u.Decodes}" + (u.OffBand > 0 ? $"   ·   {Lang.T("u.offband")} {u.OffBand}" : "");
             List<(string text, bool decode)> copy;
             lock (_st.UdpLog) copy = _st.UdpLog.Skip(Math.Max(0, _st.UdpLog.Count - 200)).ToList();
             bool hb = _udpShowHb?.Checked == true;

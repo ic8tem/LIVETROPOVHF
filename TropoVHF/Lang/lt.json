@@ -97,6 +97,7 @@
   "u.stopped": "Sustabdyta",
   "u.packets": "paketai",
   "u.forwarded": "persiųsta",
+  "u.offband": "atmesta už juostos ribų",
   "u.1_dx_cluster_of": "1. Pasirinktas DX klasteris",
   "u.on_on0dxk_the_vhf": "ON0DXK VHF diapazonai filtruojami: įjunk juos komanda set/filter dxbm/pass 6 (paskui 4, 2…). Tuščias prisijungimas = šaukinys viršuje.",
   "u.2_second_dx_cluster": "2. Antrasis šaltinis: DXMAPS",

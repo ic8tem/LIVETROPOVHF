@@ -97,6 +97,7 @@
   "u.stopped": "Stöðvað",
   "u.packets": "pakkar",
   "u.forwarded": "áframsent",
+  "u.offband": "hent utan bands",
   "u.1_dx_cluster_of": "1. DX-klasi að eigin vali",
   "u.on_on0dxk_the_vhf": "Á ON0DXK eru VHF-böndin síuð: virkjaðu þau með set/filter dxbm/pass 6 (síðan 4, 2…). Tóm innskráning = kallmerkið efst.",
   "u.2_second_dx_cluster": "2. Önnur uppspretta: DXMAPS",

@@ -97,6 +97,7 @@
   "u.stopped": "Zastaveno",
   "u.packets": "paketů",
   "u.forwarded": "přeposláno",
+  "u.offband": "zahozeno mimo pásmo",
   "u.1_dx_cluster_of": "1. DX cluster dle výběru",
   "u.on_on0dxk_the_vhf": "Na ON0DXK jsou pásma VHF filtrována: zapněte je příkazem set/filter dxbm/pass 6 (pak 4, 2…). Prázdný login = značka nahoře.",
   "u.2_second_dx_cluster": "2. Druhý zdroj: DXMAPS",

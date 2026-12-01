@@ -97,6 +97,7 @@
   "u.stopped": "Gestop",
   "u.packets": "pakkies",
   "u.forwarded": "aangestuur",
+  "u.offband": "buite band weggegooi",
   "u.1_dx_cluster_of": "1. DX-cluster na keuse",
   "u.on_on0dxk_the_vhf": "Op ON0DXK is die VHF-bande gefiltreer: aktiveer dit met set/filter dxbm/pass 6 (dan 4, 2…). Leë aanmelding = die roepnaam bo.",
   "u.2_second_dx_cluster": "2. Tweede bron: DXMAPS",

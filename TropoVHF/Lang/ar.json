@@ -97,6 +97,7 @@
   "u.stopped": "متوقف",
   "u.packets": "حزم",
   "u.forwarded": "أعيد توجيهها",
+  "u.offband": "مستبعدة خارج النطاق",
   "u.1_dx_cluster_of": "1. عنقود DX من اختيارك",
   "u.on_on0dxk_the_vhf": "على ON0DXK نطاقات VHF مُرشَّحة: فعّلها بالأمر set/filter dxbm/pass 6 (ثم 4، 2…). تسجيل دخول فارغ = النداء في الأعلى.",
   "u.2_second_dx_cluster": "2. المصدر الثاني: DXMAPS",

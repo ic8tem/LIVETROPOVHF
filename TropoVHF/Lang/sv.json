@@ -97,6 +97,7 @@
   "u.stopped": "Stoppad",
   "u.packets": "paket",
   "u.forwarded": "vidarebefordrade",
+  "u.offband": "kasserade utanför bandet",
   "u.1_dx_cluster_of": "1. Valfritt DX-kluster",
   "u.on_on0dxk_the_vhf": "På ON0DXK är VHF-banden filtrerade: aktivera dem med set/filter dxbm/pass 6 (sedan 4, 2…). Tom inloggning = anropssignalen överst.",
   "u.2_second_dx_cluster": "2. Andra källan: DXMAPS",

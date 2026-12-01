@@ -202,8 +202,8 @@ public sealed class AppState
         {
             bool ms = SpotParser.IsShortMsMode(d.Mode) || SpotParser.IsShortMsMode(d.TxMode);
             bool exMode = SpotParser.IsExcludedMode(d.Mode) || SpotParser.IsExcludedMode(d.TxMode);
-            if (exMode && !ms) { lock (_excluded) _excluded.Add((Clock.UtcNow, d.Band == "" ? Band : d.Band)); return; }
-            if (d.Band == "") d.Band = Band;
+            if (d.Band == "") return;   // 1.5.0: senza una banda da 144 MHz in su non si raccoglie (già filtrato in WsjtxUdp)
+            if (exMode && !ms) { lock (_excluded) _excluded.Add((Clock.UtcNow, d.Band)); return; }
             d.Grid = RefineIn(d.Call, d.Grid, d.Band, d.Mode, d.Time);
             if (exMode && !(TryQth(out var pmeMs) && TryPos(d.Call, d.Grid, out var pdMs) && Geo.DistKm(pmeMs, pdMs) <= SpotParser.ShortMsKm))
             { lock (_excluded) _excluded.Add((Clock.UtcNow, d.Band)); return; }

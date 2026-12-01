@@ -97,6 +97,7 @@
   "u.stopped": "Durduruldu",
   "u.packets": "paket",
   "u.forwarded": "yönlendirildi",
+  "u.offband": "bant dışı atıldı",
   "u.1_dx_cluster_of": "1. Seçilen DX cluster",
   "u.on_on0dxk_the_vhf": "ON0DXK'da VHF bantları filtrelidir: set/filter dxbm/pass 6 ile açın (sonra 4, 2…). Boş giriş = üstteki çağrı işareti.",
   "u.2_second_dx_cluster": "2. İkinci kaynak: DXMAPS",

@@ -97,6 +97,7 @@
   "u.stopped": "Σταμάτησε",
   "u.packets": "πακέτα",
   "u.forwarded": "προωθήθηκαν",
+  "u.offband": "απορρίφθηκαν εκτός ζώνης",
   "u.1_dx_cluster_of": "1. DX cluster της επιλογής σας",
   "u.on_on0dxk_the_vhf": "Στο ON0DXK οι μπάντες VHF φιλτράρονται: ενεργοποιήστε τες με set/filter dxbm/pass 6 (μετά 4, 2…). Κενό login = το διακριτικό επάνω.",
   "u.2_second_dx_cluster": "2. Δεύτερη πηγή: DXMAPS",

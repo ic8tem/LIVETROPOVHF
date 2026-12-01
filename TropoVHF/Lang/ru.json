@@ -97,6 +97,7 @@
   "u.stopped": "Остановлено",
   "u.packets": "пакеты",
   "u.forwarded": "переслано",
+  "u.offband": "отброшено вне диапазона",
   "u.1_dx_cluster_of": "1. DX-кластер на выбор",
   "u.on_on0dxk_the_vhf": "На ON0DXK диапазоны УКВ отфильтрованы: включите их командой set/filter dxbm/pass 6 (затем 4, 2…). Пустой логин = позывной сверху.",
   "u.2_second_dx_cluster": "2. Второй источник: DXMAPS",

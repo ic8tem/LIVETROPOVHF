@@ -97,6 +97,7 @@
   "u.stopped": "停止中",
   "u.packets": "パケット",
   "u.forwarded": "転送済み",
+  "u.offband": "バンド外で破棄",
   "u.1_dx_cluster_of": "1. 任意の DX クラスター",
   "u.on_on0dxk_the_vhf": "ON0DXK では VHF バンドがフィルターされています。set/filter dxbm/pass 6 で有効にしてください（次に 4、2…）。ログイン欄が空なら上のコールサインを使います。",
   "u.2_second_dx_cluster": "2. 第 2 の情報源：DXMAPS",

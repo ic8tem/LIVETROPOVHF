@@ -97,6 +97,7 @@
   "u.stopped": "Berhenti",
   "u.packets": "paket",
   "u.forwarded": "diteruskan",
+  "u.offband": "dibuang di luar band",
   "u.1_dx_cluster_of": "1. DX cluster pilihan",
   "u.on_on0dxk_the_vhf": "Di ON0DXK pita VHF difilter: aktifkan dengan set/filter dxbm/pass 6 (lalu 4, 2…). Login kosong = tanda panggil di atas.",
   "u.2_second_dx_cluster": "2. Sumber kedua: DXMAPS",
