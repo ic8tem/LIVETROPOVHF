@@ -180,6 +180,11 @@ public sealed class LinkResult
     public double HighPFrac;
     public double EvapDuctM, EvapFrac, DayMixFrac, NightRadFrac; public int LowLevelsUsed;
     public string TxVsDuct = "", RxVsDuct = "";
+    // 1.6.0: meteo approfondito
+    public double DeltaMaxM = double.NaN;             // distacco massimo antenna–strato che entra ancora nel condotto (angolo critico)
+    public double SeaAstd = double.NaN;               // aria a 2 m − mare (°C) dai modelli fini
+    public double LocalDb;                            // effetto dei bassi strati agli estremi (dB)
+    public string LocalText = "", LocalModels = "";
     public double FresnelMinRatio = double.NaN;        // minimo di (spazio libero sopra il terreno) / raggio della 1ª zona di Fresnel
     public List<(double km, double hM, double ratio, double nu)> Obstacles = new();
     public double[] RunDist = Array.Empty<double>(), RunTop = Array.Empty<double>(), RunBase = Array.Empty<double>();
@@ -285,6 +290,8 @@ public static class LinkCalc
         public double ManualTaK = 300;
         /// <summary>Persistenza media lungo la tratta (frazione delle 24 ore precedenti sopra 13 dB), dalla griglia; NaN = non nota.</summary>
         public double PersistFrac = double.NaN;
+        /// <summary>1.6.0: meteo approfondito lungo la tratta (modelli fini e METAR), o null.</summary>
+        public LocalWx Local;
     }
 
     /// <summary>Calcolo completo; prof = profili di previsione lungo il percorso (o null se non c'è previsione).</summary>
@@ -628,8 +635,21 @@ public static class LinkCalc
                 {
                     // 1.3.0: stabilità di Misme (solo senza condotto) e moto verticale lungo il tratto dello strato
                     var rng = Enumerable.Range(best.a, best.b - best.a + 1).Select(i => prof[i]).ToList();
-                    double corr = rng.Average(p => p.VertDb + p.HighPDb + p.SeaAirDb + (best.traps ? 0 : p.StabDb));
-                    r.SeaAirDbMean = rng.Average(p => p.SeaAirDb);
+                    double seaAir = rng.Average(p => p.SeaAirDb);
+                    if (Refractivity.UseDeepWx)
+                    {
+                        // 1.6.0: il mare più caldo dell'aria toglie solo i condotti vicini all'acqua; uno strato in quota non perde dB
+                        bool elevated = r.BaseMean - Math.Max(0, rng.Average(p => p.Elev)) > Refractivity.ElevatedBaseM;
+                        double fine = o.Local?.SeaAstd ?? double.NaN;
+                        r.SeaAstd = fine;
+                        if (elevated) seaAir = rng.Average(p => Math.Max(0, p.SeaAirDb));
+                        else if (!double.IsNaN(fine) && rng.Any(p => p.Sea))
+                            seaAir = rng.Average(p => Math.Max(0, p.SeaAirDb)) + (fine <= -4 ? -3 : fine <= -2 ? -1.5 : 0) * rng.Count(p => p.Sea) / rng.Count;
+                        CalcLog.W($"aria-mare per tipo di strato: {(elevated ? "strato in quota, il rimescolamento sul mare non lo tocca" : "strato vicino al suolo")}" +
+                                  (double.IsNaN(fine) ? "" : $"; aria − mare dai modelli fini {fine:+0.0;-0.0} °C") + $" → {seaAir:+0.0;-0.0} dB");
+                    }
+                    double corr = rng.Average(p => p.VertDb + p.HighPDb + (best.traps ? 0 : p.StabDb)) + seaAir;
+                    r.SeaAirDbMean = seaAir;
                     if (Math.Abs(r.SeaAirDbMean) >= 0.05) CalcLog.W($"contrasto aria-mare sullo strato (θ925 − SST, T2m − SST, calo della SST nelle 72 ore): {r.SeaAirDbMean:+0.0;-0.0} dB");
                     r.HighPFrac = rng.Count(p => p.HighPDb > 0) / (double)rng.Count;
                     if (r.HighPFrac > 0) CalcLog.W($"alta pressione estesa e vento debole su {r.HighPFrac * 100:0}% dello strato: +{Refractivity.HighPDbBonus * r.HighPFrac:0.0} dB");
@@ -665,7 +685,16 @@ public static class LinkCalc
                     double Off(double hAsl, double dk) { double tp = TopAt(r, dk), bs = BaseAt(r, dk); return hAsl > tp ? hAsl - tp : hAsl < bs ? bs - hAsl : 0; }
                     double dkT = Math.Max(r.LayerFromKm, 0), dkR = Math.Min(r.LayerToKm, d);
                     double oT = Off(hts, dkT), oR = Off(hrs, dkR);
-                    r.DuctCouplingF = 0.5 + 0.5 * Math.Sqrt(Math.Exp(-oT / 300) * Math.Exp(-oR / 300));
+                    if (Refractivity.UseDeepWx)
+                    {
+                        // 1.6.0: angolo critico. Un raggio partito orizzontale da un'antenna arriva a Δ metri più in alto con
+                        // un angolo √(2Δ/ae); il condotto lo trattiene se l'angolo non supera √(2·deficit·10⁻⁶): Δmax = ae·deficit·10⁻⁶
+                        r.DeltaMaxM = DeltaMax(r.DeficitMean);
+                        double fT = Math.Exp(-Math.Max(0, oT - r.DeltaMaxM) / 200), fR = Math.Exp(-Math.Max(0, oR - r.DeltaMaxM) / 200);
+                        r.DuctCouplingF = 0.3 + 0.7 * Math.Sqrt(fT * fR);
+                        CalcLog.W($"angolo critico: con deficit {r.DeficitMean:0.0} M un'antenna entra nel condotto se dista al massimo {r.DeltaMaxM:0} m dallo strato");
+                    }
+                    else r.DuctCouplingF = 0.5 + 0.5 * Math.Sqrt(Math.Exp(-oT / 300) * Math.Exp(-oR / 300));
                     g *= r.DuctCouplingF; r.AggrGainDb *= r.DuctCouplingF;
                     CalcLog.W($"quota delle stazioni rispetto al condotto: TX fuori di {oT:0} m, RX fuori di {oR:0} m → fattore {r.DuctCouplingF:0.00}");
                 }
@@ -694,6 +723,7 @@ public static class LinkCalc
                     CalcLog.W($"strato limite e creste: {r.RidgeCovered} creste su {r.RidgeN} (la più alta {r.RidgeMaxM:0} m) sotto la cima dello strato limite → +{r.BlhRidgeDb:0.0} dB");
                 }
             }
+            if (Refractivity.UseDeepWx && o.Local != null) g += LocalEffects(r, o, best.key >= 0, best.traps, hts, hrs, hts - h[0], hrs - h[n - 1]);
             r.TropoGainDb = g;
             r.DuctFrac = best.traps ? r.LayerFrac : 0;
             double lpred = r.LbaseDb - g;
@@ -704,8 +734,10 @@ public static class LinkCalc
                 double Coupling(double hAsl, double dk, out string where)
                 {
                     double tp = TopAt(r, dk), bs = BaseAt(r, dk);
-                    if (hAsl > tp) { where = $"sopra la cima di {hAsl - tp:0} m"; return Math.Min(40, 3 + (hAsl - tp) / 10); }
-                    if (hAsl < bs) { where = $"sotto la base di {bs - hAsl:0} m"; return Math.Min(40, 3 + (bs - hAsl) / 10); }
+                    // 1.6.0: entro Δmax (angolo critico) il raggio entra comunque nel condotto: conta solo il distacco oltre
+                    double free = Refractivity.UseDeepWx ? (double.IsNaN(r.DeltaMaxM) ? (r.DeltaMaxM = DeltaMax(r.DeficitMean)) : r.DeltaMaxM) : 0;
+                    if (hAsl > tp) { where = $"sopra la cima di {hAsl - tp:0} m"; return Math.Min(40, 3 + Math.Max(0, hAsl - tp - free) / 10); }
+                    if (hAsl < bs) { where = $"sotto la base di {bs - hAsl:0} m"; return Math.Min(40, 3 + Math.Max(0, bs - hAsl - free) / 10); }
                     where = "dentro"; return 3;
                 }
                 r.CouplingTxDb = Coupling(hts, 0, out var wt); r.CouplingRxDb = Coupling(hrs, d, out var wr);
@@ -955,6 +987,74 @@ public static class LinkCalc
         p[0] = np; p[1] = lenKm * 1000 / np;
         for (int i = 0; i <= np; i++) p[i + 2] = Math.Max(0, h[i0 + i]);
         return p;
+    }
+
+    /// <summary>1.6.0: distacco massimo (m) fra antenna e strato con cui il raggio entra ancora nel condotto: ae·deficit·10⁻⁶, ae = 8500 km.</summary>
+    public static double DeltaMax(double deficitM) => 8.5e6 * Math.Max(0, deficitM) * 1e-6;
+
+    /// <summary>
+    /// 1.6.0 — Meteo approfondito: aria fredda al suolo agli estremi (inversione da irraggiamento vista dai modelli fini e dai
+    /// METAR) e mare più caldo dell'aria lungo la tratta. Restituisce i dB da aggiungere al guadagno e scrive le note.
+    /// Inversione con super-rifrazione (dN/dh ≤ −79 N/km) intorno a un'antenna che ci sta dentro: +1 dB per estremo;
+    /// condotto al suolo che intrappola la banda: +3 dB per estremo; al massimo +4 dB. Valori provvisori, da tarare.
+    /// </summary>
+    static double LocalEffects(LinkResult r, Options o, bool hasLayer, bool traps, double hts, double hrs, double aglT, double aglR)
+    {
+        var lw = o.Local;
+        r.LocalModels = lw.Models;
+        if (lw.Error != "") { CalcLog.W("meteo approfondito: " + lw.Error); return 0; }
+        double lam = 299.792458 / o.FreqMHz, db = 0;
+        var parts = new List<string>();
+        void End(LocalPoint p, double agl, string who)
+        {
+            if (p == null || double.IsNaN(p.DNdh)) return;
+            string src = p.Metar != "" ? $"METAR {p.Metar}" : p.Model;
+            CalcLog.W($"bassi strati a {who} ({src}): T2 {p.T2:0.0} °C, rugiada {p.Td2:0.0} °C, {p.TopZ:0} m {p.TTop:0.0} °C (ΔT {p.DT:+0.0;-0.0} K), dN/dh {p.DNdh:0} N/km, deficit {p.Deficit:0.0} M, λmax {p.LambdaMax:0.00} m; antenna {agl:0} m dal suolo");
+            string s;
+            double b = 0;
+            if (p.Inversion && agl <= p.TopZ)
+            {
+                if (p.LambdaMax >= lam) { b = 3; s = $"aria fredda al suolo (+{p.DT:0.0} K fino a {p.TopZ:0} m): condotto al suolo che intrappola la banda, +3 dB"; }
+                else if (p.DNdh <= -79) { b = 1; s = $"aria fredda al suolo (+{p.DT:0.0} K fino a {p.TopZ:0} m): super-rifrazione locale, +1 dB"; }
+                else s = $"debole inversione al suolo (+{p.DT:0.0} K), senza effetto";
+            }
+            else if (p.Inversion) s = $"inversione al suolo fino a {p.TopZ:0} m, ma l'antenna ({agl:0} m) è sopra";
+            else s = $"nessuna inversione al suolo (ΔT {p.DT:+0.0;-0.0} K fino a {p.TopZ:0} m)";
+            db += b;
+            parts.Add($"{who}: {s} [{src}]");
+        }
+        End(lw.Tx, aglT, "TX"); End(lw.Rx, aglR, "RX");
+        db = Math.Min(4, db);
+        double a = lw.SeaAstd;
+        r.SeaAstd = a;
+        if (!double.IsNaN(a))
+        {
+            CalcLog.W($"mare lungo la tratta (modelli fini): aria {lw.SeaT2:0.0} °C, superficie {lw.SeaTsurf:0.0} °C, scarto {a:+0.0;-0.0} °C");
+            if (a <= -2)
+            {
+                string tail = !hasLayer ? "nessuno strato utile nemmeno in quota"
+                            : r.BaseMean > Refractivity.ElevatedBaseM ? $"conta solo lo strato in quota (base {r.BaseMean:0} m), che va agganciato dalle antenne"
+                            : "il condotto vicino all'acqua previsto dal modello largo è poco credibile";
+                string txt = $"mare più caldo dell'aria di {-a:0} °C (mare {lw.SeaTsurf:0} °C, aria {lw.SeaT2:0} °C): sul tratto marino l'aria si rimescola, niente condotti al suolo né d'evaporazione; {tail}";
+                parts.Add(txt); r.Notes.Add(txt);
+            }
+            else if (a >= 2) parts.Add($"aria più calda del mare di {a:0} °C: strato stabile sull'acqua, condotti vicini al mare favoriti");
+        }
+        if (traps && hasLayer && r.BaseMean > Refractivity.ElevatedBaseM)
+        {
+            if (double.IsNaN(r.DeltaMaxM)) r.DeltaMaxM = DeltaMax(r.DeficitMean);
+            double gapT = r.BaseMean - hts, gapR = r.BaseMean - hrs;
+            bool far = gapT > r.DeltaMaxM && gapR > r.DeltaMaxM;
+            string txt = $"strato in quota con base a {r.BaseMean:0} m, antenne a {hts:0} e {hrs:0} m s.l.m.: con deficit {r.DeficitMean:0.0} M il segnale entra nel condotto solo da antenne entro {r.DeltaMaxM:0} m dallo strato (angolo critico)" +
+                         (far ? "; qui nessuna delle due ci arriva: aggancio debole, apertura improbabile salvo dove lo strato scende verso la costa o con un'antenna in quota" : "");
+            if (far) r.Notes.Add(txt);
+            parts.Add(txt);
+        }
+        if (db > 0) CalcLog.W($"bassi strati agli estremi: +{db:0.0} dB");
+        r.LocalDb = db;
+        r.LocalText = string.Join(" · ", parts);
+        foreach (var p in parts.Where(x => x.StartsWith("TX") || x.StartsWith("RX")).Where(x => x.Contains("aria fredda"))) r.Notes.Add(p);
+        return db;
     }
 
     static void CommonVolume(LinkResult r, List<LatLon> pts, IList<ProfileResult> prof, double hts, double hrs, double ae)
