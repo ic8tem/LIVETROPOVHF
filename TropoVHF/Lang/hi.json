@@ -97,6 +97,7 @@
   "u.stopped": "रुका हुआ",
   "u.packets": "पैकेट",
   "u.forwarded": "अग्रेषित",
+  "u.offband": "बैंड से बाहर छोड़े गए",
   "u.1_dx_cluster_of": "1. पसंद का DX क्लस्टर",
   "u.on_on0dxk_the_vhf": "ON0DXK पर VHF बैंड फ़िल्टर हैं: इन्हें set/filter dxbm/pass 6 से चालू करें (फिर 4, 2…)। खाली लॉगिन = ऊपर का कॉल साइन।",
   "u.2_second_dx_cluster": "2. दूसरा स्रोत: DXMAPS",

@@ -97,6 +97,7 @@
   "u.stopped": "หยุดแล้ว",
   "u.packets": "แพ็กเก็ต",
   "u.forwarded": "ส่งต่อแล้ว",
+  "u.offband": "ทิ้งเพราะอยู่นอกย่าน",
   "u.1_dx_cluster_of": "1. DX cluster ที่คุณเลือก",
   "u.on_on0dxk_the_vhf": "ใน ON0DXK แบนด์ VHF ถูกกรองไว้: เปิดด้วย set/filter dxbm/pass 6 (แล้ว 4, 2…) ล็อกอินว่าง = สัญญาณเรียกขานด้านบน",
   "u.2_second_dx_cluster": "2. แหล่งที่สอง: DXMAPS",

@@ -97,6 +97,7 @@
   "u.stopped": "Apturēts",
   "u.packets": "paketes",
   "u.forwarded": "pārsūtīti",
+  "u.offband": "atmests ārpus joslas",
   "u.1_dx_cluster_of": "1. Izvēlēts DX klasteris",
   "u.on_on0dxk_the_vhf": "ON0DXK VHF joslas ir filtrētas: ieslēdz tās ar set/filter dxbm/pass 6 (pēc tam 4, 2…). Tukša pieteikšanās = izsaukuma signāls augšā.",
   "u.2_second_dx_cluster": "2. Otrais avots: DXMAPS",

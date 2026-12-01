@@ -97,6 +97,7 @@
   "u.stopped": "Зупинено",
   "u.packets": "пакети",
   "u.forwarded": "переслано",
+  "u.offband": "відкинуто поза діапазоном",
   "u.1_dx_cluster_of": "1. DX-кластер на вибір",
   "u.on_on0dxk_the_vhf": "На ON0DXK діапазони УКХ відфільтровано: увімкніть їх командою set/filter dxbm/pass 6 (потім 4, 2…). Порожній логін = позивний угорі.",
   "u.2_second_dx_cluster": "2. Друге джерело: DXMAPS",

@@ -97,6 +97,7 @@
   "u.stopped": "נעצר",
   "u.packets": "חבילות",
   "u.forwarded": "הועברו",
+  "u.offband": "נזרקו מחוץ לתחום",
   "u.1_dx_cluster_of": "1. אשכול DX לבחירה",
   "u.on_on0dxk_the_vhf": "ב-ON0DXK פסי ה-VHF מסוננים: הפעל אותם עם set/filter dxbm/pass 6 (אחר כך 4, 2…). כניסה ריקה = אות הקריאה למעלה.",
   "u.2_second_dx_cluster": "2. מקור שני: DXMAPS",

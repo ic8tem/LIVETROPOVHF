@@ -4,6 +4,9 @@ Le versioni 0.x sono beta: compilate dall'autore per prova, non pubblicate come 
 Numerazione: la cifra centrale sale con le funzioni nuove, l'ultima con le sole correzioni.
 Fino alla 0.3.0 il programma si chiamava "Previsione Tropo VHF" (TropoVHF).
 
+## 1.4.1 — 01/12/2026
+- UDP (WSJT-X, JTDX, MSHV): si raccolgono solo le decodifiche fatte con la radio su una banda da 144 MHz in su, secondo la frequenza dello Status. Prima, se la radio era in HF (per esempio 21 MHz), le decodifiche finivano sulla mappa, nei corridoi di conferma e nell'archivio come se fossero dei 2 m. Quelle scartate si contano nella scheda Raccolta dati («scartate fuori banda») e nel registro UDP. Con un transverter, la frequenza giusta (per esempio 144 MHz e non 28) va impostata nel programma digitale, come scostamento del transverter.
+
 ## 1.4.0 — 29/11/2026
 - Sensori dal vivo: le ricezioni dei webserver FM-DX pubblici (servers.fmdx.org, i 60 più vicini entro 1500 km, uno ogni 3 minuti) oltre i 150 km entrano nei corridoi dei 2 m e si vedono sulla mappa come linee viola «FM n km»; il proprio ricevitore AIS (frasi NMEA in UDP sulla porta 10110) segnala le navi oltre 1,5 volte l'orizzonte radio come linee azzurre «AIS n km». Conteggi e ultime ricezioni nella barra di stato; caselle nei Dettagli delle previsioni, FM-DX acceso e AIS spento di base (manuale § 4 ter).
 - AIS dalle stazioni costiere norvegesi (Kystverket, dati aperti NLOD) per chi non ha un ricevitore: solo ricezione da terra, scartate le ritrasmissioni dei ripetitori, distanza dalla stazione base più vicina come limite sicuro. Le ricezioni oltre 150 km entrano nei corridoi.

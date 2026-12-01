@@ -97,6 +97,7 @@
   "u.stopped": "থামানো",
   "u.packets": "প্যাকেট",
   "u.forwarded": "ফরোয়ার্ড হয়েছে",
+  "u.offband": "ব্যান্ডের বাইরে বাদ",
   "u.1_dx_cluster_of": "1. পছন্দের DX ক্লাস্টার",
   "u.on_on0dxk_the_vhf": "ON0DXK-এ VHF ব্যান্ড ফিল্টার করা: set/filter dxbm/pass 6 দিয়ে চালু করুন (তারপর 4, 2…)। খালি লগইন = ওপরের কল সাইন।",
   "u.2_second_dx_cluster": "2. দ্বিতীয় উৎস: DXMAPS",

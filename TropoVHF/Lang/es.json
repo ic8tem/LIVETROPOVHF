@@ -97,6 +97,7 @@
   "u.stopped": "Detenido",
   "u.packets": "paquetes",
   "u.forwarded": "reenviados",
+  "u.offband": "descartados fuera de banda",
   "u.1_dx_cluster_of": "1. DX cluster a elegir",
   "u.on_on0dxk_the_vhf": "En ON0DXK las bandas VHF están filtradas: actívalas con set/filter dxbm/pass 6 (luego 4, 2…). Login vacío = el indicativo de arriba.",
   "u.2_second_dx_cluster": "2. Segunda fuente: DXMAPS",

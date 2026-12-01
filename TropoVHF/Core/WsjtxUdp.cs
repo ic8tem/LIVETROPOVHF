@@ -38,7 +38,7 @@ public sealed class WsjtxUdp
     public string ProgramVersion = "";
     public double DialHz;
     public string DialMode = "";
-    public long Packets, Forwarded, Decodes;
+    public long Packets, Forwarded, Decodes, OffBand;   // OffBand: decodifiche scartate perché la radio non è su una banda da 144 MHz in su
 
     public event Action<string, bool> Debug;   // testo, è una decodifica
     public event Action StateChanged;
@@ -188,6 +188,15 @@ public sealed class WsjtxUdp
                 var hh = TimeSpan.FromMilliseconds(ms);
                 Debug?.Invoke($"{now}  Decode      {snr,3} {dt,4:0.0} {df,5} {mode}  {msg}   [{hh:hh\\:mm\\:ss}]", true);
                 Interlocked.Increment(ref Decodes);
+                // 1.4.1: si raccolgono solo le decodifiche con la frequenza della radio nota (dallo Status) e su una banda
+                // da 144 MHz in su. Prima, senza banda, valeva la banda scelta nel programma: chi lavorava in HF (per
+                // esempio 21 MHz) si trovava le decodifiche HF sulla mappa dei 2 m.
+                if (d.Band == "")
+                {
+                    Interlocked.Increment(ref OffBand);
+                    Debug?.Invoke($"{now}  scartata: {(DialHz > 0 ? $"radio su {DialHz / 1e6:0.000} MHz, fuori dalle bande da 144 MHz in su" : "frequenza della radio sconosciuta (nessuno Status ricevuto)")}", false);
+                    break;
+                }
                 if (d.Call != "") Decoded?.Invoke(d);
                 break;
             }

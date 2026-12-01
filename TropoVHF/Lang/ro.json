@@ -97,6 +97,7 @@
   "u.stopped": "Oprit",
   "u.packets": "pachete",
   "u.forwarded": "redirecționate",
+  "u.offband": "eliminate în afara benzii",
   "u.1_dx_cluster_of": "1. DX cluster la alegere",
   "u.on_on0dxk_the_vhf": "Pe ON0DXK benzile VHF sunt filtrate: activează-le cu set/filter dxbm/pass 6 (apoi 4, 2…). Autentificare goală = indicativul de sus.",
   "u.2_second_dx_cluster": "2. A doua sursă: DXMAPS",

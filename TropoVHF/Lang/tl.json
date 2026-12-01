@@ -97,6 +97,7 @@
   "u.stopped": "Nakatigil",
   "u.packets": "packet",
   "u.forwarded": "naipasa",
+  "u.offband": "itinapon sa labas ng band",
   "u.1_dx_cluster_of": "1. DX cluster na napili",
   "u.on_on0dxk_the_vhf": "Sa ON0DXK naka-filter ang mga bandang VHF: buksan gamit ang set/filter dxbm/pass 6 (saka 4, 2…). Walang laman na login = ang call sign sa itaas.",
   "u.2_second_dx_cluster": "2. Ikalawang pinagmulan: DXMAPS",

@@ -97,6 +97,7 @@
   "u.stopped": "중지됨",
   "u.packets": "패킷",
   "u.forwarded": "전달됨",
+  "u.offband": "밴드 밖이라 버림",
   "u.1_dx_cluster_of": "1. 원하는 DX 클러스터",
   "u.on_on0dxk_the_vhf": "ON0DXK에서는 VHF 밴드가 걸러져 있습니다. set/filter dxbm/pass 6 으로 켜세요 (그다음 4, 2…). 로그인이 비어 있으면 위의 호출부호를 씁니다.",
   "u.2_second_dx_cluster": "2. 두 번째 출처: DXMAPS",

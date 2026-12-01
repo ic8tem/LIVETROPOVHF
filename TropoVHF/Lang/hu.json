@@ -97,6 +97,7 @@
   "u.stopped": "Leállítva",
   "u.packets": "csomag",
   "u.forwarded": "továbbítva",
+  "u.offband": "sávon kívül eldobva",
   "u.1_dx_cluster_of": "1. Választott DX-klaszter",
   "u.on_on0dxk_the_vhf": "Az ON0DXK-n a VHF sávok szűrve vannak: a set/filter dxbm/pass 6 paranccsal kapcsold be őket (aztán 4, 2…). Üres login = a fenti hívójel.",
   "u.2_second_dx_cluster": "2. Második forrás: DXMAPS",

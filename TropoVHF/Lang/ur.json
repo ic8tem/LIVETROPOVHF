@@ -97,6 +97,7 @@
   "u.stopped": "رکا ہوا",
   "u.packets": "پیکٹ",
   "u.forwarded": "آگے بھیجے",
+  "u.offband": "بینڈ سے باہر رد",
   "u.1_dx_cluster_of": "1. پسند کا DX کلسٹر",
   "u.on_on0dxk_the_vhf": "ON0DXK پر VHF بینڈ فلٹر ہیں: انہیں set/filter dxbm/pass 6 سے فعال کریں (پھر 4، 2…)۔ خالی لاگ ان = اوپر والا کال سائن۔",
   "u.2_second_dx_cluster": "2. دوسرا ذریعہ: DXMAPS",

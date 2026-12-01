@@ -97,6 +97,7 @@
   "u.stopped": "Peatatud",
   "u.packets": "paketid",
   "u.forwarded": "edastatud",
+  "u.offband": "ribast väljas kõrvale jäetud",
   "u.1_dx_cluster_of": "1. Vabalt valitud DX-klaster",
   "u.on_on0dxk_the_vhf": "ON0DXK-l on VHF-ribad filtreeritud: luba need käsuga set/filter dxbm/pass 6 (siis 4, 2…). Tühi sisselogimine = ülal olev kutsung.",
   "u.2_second_dx_cluster": "2. Teine allikas: DXMAPS",

@@ -97,6 +97,7 @@
   "u.stopped": "已停止",
   "u.packets": "数据包",
   "u.forwarded": "已转发",
+  "u.offband": "频段外已丢弃",
   "u.1_dx_cluster_of": "1. 自选 DX 集群",
   "u.on_on0dxk_the_vhf": "ON0DXK 上的 VHF 波段被过滤：用 set/filter dxbm/pass 6 开启（然后 4、2…）。登录为空 = 使用上方的呼号。",
   "u.2_second_dx_cluster": "2. 第二来源：DXMAPS",
