@@ -1,0 +1,44 @@
+name: traduci
+on:
+  push:
+    branches: [privato]
+    paths: ['.github/workflows/traduci.yml']
+permissions:
+  contents: write
+jobs:
+  lingua:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [ar,bn,cs,da,de,el,en,es,et,fr,he,hi,hu,id,ja,ko,lt,lv,nb,nl,pl,pt,ro,ru,sk,sv,th,tl,tr,uk,ur,zh,zh_tw]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Argos Translate
+        run: pip install -q argostranslate
+      - name: Traduci previsioni.md
+        run: |
+          code=${{ matrix.lang }}; [ "$code" = "zh_tw" ] && code=zt
+          mkdir -p src out && cp TropoVHF/Docs/previsioni.md src/
+          python tools/translate_docs.py "$code" src out
+          mkdir -p res && cp out/previsioni.md "res/previsioni.${{ matrix.lang }}.md"
+      - uses: actions/upload-artifact@v4
+        with: { name: 'tr-${{ matrix.lang }}', path: res }
+  unisci:
+    needs: lingua
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: res, pattern: 'tr-*', merge-multiple: true }
+      - name: Commit
+        run: |
+          ls res
+          cp res/*.md TropoVHF/Docs/lang/
+          git config user.name IC8TEM; git config user.email ic8tem@users.noreply.github.com
+          git add TropoVHF/Docs/lang
+          git commit -m "Manuale delle previsioni ritradotto in tutte le lingue (222/2320 MHz, § 9 quinquies)" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01V4JxYag3Sv8hP9rDtBwt9C" || exit 0
+          git pull --rebase origin privato && git push origin HEAD:privato
