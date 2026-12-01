@@ -1,0 +1,18 @@
+00:17:22 inizio
+00:18:37 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\01-mappa.png 1600x900
+00:18:59 pronto: griglia della previsione dopo 21 s
+00:19:05 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\02-previsione.png 1600x900
+00:19:09 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\03-calcolo.png 1600x900
+00:19:20 pronto: risultato del calcolo dopo 11 s
+00:19:24 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\04-risultato.png 1600x900
+00:19:24 pronto: verifica con le radiosonde dopo 0 s
+00:19:27 radiosonde: errore «» skill 0.73; affidabilità media (+1) · modelli in disaccordo (62.0 dB) (-1) · entro 24 ore (+1) · strato sul 87% della tratta (+1); sonde nella riga True
+00:19:30 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\05-righe-0.png 1600x900
+00:19:31 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\06-righe-1.png 1600x900
+00:19:34 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\07-tutte-0.png 1600x900
+00:19:35 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\08-tutte-1.png 1600x900
+00:19:36 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\09-tutte-2.png 1600x900
+00:19:37 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\10-tutte-3.png 1600x900
+00:19:38 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\11-tutte-4.png 1600x900
+00:19:42 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\12-mappa-fine.png 1600x900
+00:19:42 fine
