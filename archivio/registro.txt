@@ -38,3 +38,5 @@ Unhandled exception. System.Threading.Tasks.TaskCanceledException: The request w
 limite di Open-Meteo raggiunto, riprendo al prossimo giro
 == gfs archivio 9000 (2026-11-30)
 limite di Open-Meteo raggiunto, riprendo al prossimo giro
+== gfs archivio 9000 (2026-12-01)
+limite di Open-Meteo raggiunto, riprendo al prossimo giro
