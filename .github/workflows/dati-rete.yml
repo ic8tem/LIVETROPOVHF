@@ -1,0 +1,21 @@
+name: dati-rete
+on:
+  push:
+    branches: [privato]
+    paths: ['.github/workflows/dati-rete.yml', 'tools/rete/**']
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Sonda Parthenope
+        run: |
+          B=https://data.meteo.uniparthenope.it/opendap
+          for u in "$B/catalog.xml" "$B/wrf5/catalog.xml" "$B/wrf5/d02/catalog.xml" "$B/wrf5/d02/history/catalog.xml" "$B/wrf5/d02/history/2022/04/13/catalog.xml" "$B/wrf5/d01/history/2022/04/13/catalog.xml" "$B/wrf5/d03/history/2022/04/13/catalog.xml" "$B/rms3/d03/history/2022/04/13/catalog.xml"; do
+            echo "=== $u"; curl -s -m 60 "$u" | grep -oE '(name|urlPath|ID)="[^"]*"' | head -40
+          done
+          f=$(curl -s -m 60 "$B/wrf5/d02/history/2022/04/13/catalog.xml" | grep -oE 'urlPath="[^"]*nc"' | head -1 | cut -d'"' -f2)
+          echo "FILE $f"
+          echo "=== DDS"; curl -s -m 120 "$B/$f.dds" | head -80
+          echo "=== DAS (parziale)"; curl -s -m 120 "$B/$f.das" | grep -A3 -E "^\s+(T2C|SLP|TC|RH|GPH|LANDMASK|HGT|SST|time|latitude|longitude|level|pressure)" | head -80
+          echo "=== API"; curl -s -m 60 https://api.meteo.uniparthenope.it/products/wrf5/outputs | head -c 1500
