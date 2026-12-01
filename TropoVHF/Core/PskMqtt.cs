@@ -40,8 +40,8 @@ public sealed class PskMqtt
     public bool Reconnect = true;
     public bool AutoStart = true;
     /// <summary>Banda del programma → nome della banda nel topic (da verificare alla prima connessione).</summary>
-    public Dictionary<string, string> BandTopics = new() { ["144"] = "2m", ["222"] = "1.25m", ["432"] = "70cm" };
-    public HashSet<string> EnabledBands = new() { "144", "222", "432" };
+    public Dictionary<string, string> BandTopics = new() { ["144"] = "2m", ["222"] = "1.25m", ["432"] = "70cm", ["1296"] = "23cm", ["2320"] = "13cm" };
+    public HashSet<string> EnabledBands = new() { "144", "222", "432", "1296", "2320" };
 
     public bool Connected { get; private set; }
     public bool Wanted { get; private set; }

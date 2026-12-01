@@ -4,6 +4,12 @@ Le versioni 0.x sono beta: compilate dall'autore per prova, non pubblicate come 
 Numerazione: la cifra centrale sale con le funzioni nuove, l'ultima con le sole correzioni.
 Fino alla 0.3.0 il programma si chiamava "Previsione Tropo VHF" (TropoVHF).
 
+## 1.5.0 — 01/12/2026
+- Previsioni: due bande nuove, 222 MHz (1,25 m, solo Regione 2) e 2320 MHz (13 cm), oltre a 144, 432 e 1296. Mappa propria, calcolo di tratta, guadagno delle yagi, rumore e registro dei calcoli lavorano anche su queste frequenze; i pulsanti delle bande vanno a capo se il pannello è stretto.
+- Conferme dal vivo per banda: gli spot dei 222 e dei 2320 MHz confermano solo la propria banda (prima i 2320 finivano fra i 1296 e i 222 fra i 144).
+- PSKReporter: si ascoltano anche i 23 cm e i 13 cm (topic «23cm» e «13cm»), accesi una volta da soli anche per chi aveva già le impostazioni.
+- Casi storici: la banda si sceglie dalla frequenza del caso con le stesse regole.
+
 ## 1.4.1 — 01/12/2026
 - UDP (WSJT-X, JTDX, MSHV): si raccolgono solo le decodifiche fatte con la radio su una banda da 144 MHz in su, secondo la frequenza dello Status. Prima, se la radio era in HF (per esempio 21 MHz), le decodifiche finivano sulla mappa, nei corridoi di conferma e nell'archivio come se fossero dei 2 m. Quelle scartate si contano nella scheda Raccolta dati («scartate fuori banda») e nel registro UDP. Con un transverter, la frequenza giusta (per esempio 144 MHz e non 28) va impostata nel programma digitale, come scostamento del transverter.
 

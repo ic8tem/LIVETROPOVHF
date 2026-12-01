@@ -188,7 +188,7 @@ public sealed class WsjtxUdp
                 var hh = TimeSpan.FromMilliseconds(ms);
                 Debug?.Invoke($"{now}  Decode      {snr,3} {dt,4:0.0} {df,5} {mode}  {msg}   [{hh:hh\\:mm\\:ss}]", true);
                 Interlocked.Increment(ref Decodes);
-                // 1.4.1: si raccolgono solo le decodifiche con la frequenza della radio nota (dallo Status) e su una banda
+                // 1.5.0: si raccolgono solo le decodifiche con la frequenza della radio nota (dallo Status) e su una banda
                 // da 144 MHz in su. Prima, senza banda, valeva la banda scelta nel programma: chi lavorava in HF (per
                 // esempio 21 MHz) si trovava le decodifiche HF sulla mappa dei 2 m.
                 if (d.Band == "")

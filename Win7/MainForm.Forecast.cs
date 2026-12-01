@@ -36,7 +36,7 @@ public sealed partial class MainForm
 
     static string L(string it, string en, params object[] a) => Lang.Tr(it, en, a);
 
-    double FcFreq => _st.S.Get("fc_band", "144") switch { "432" => 432.2, "1296" => 1296.2, _ => 144.3 };
+    double FcFreq => _st.S.Get("fc_band", "144") switch { "222" => 222.1, "432" => 432.2, "1296" => 1296.2, "2320" => 2320.1, _ => 144.3 };
     int FcHours { get => _st.S.GetInt("fc_hours", 0); set => _st.S.SetInt("fc_hours", value); }
     DateTime FcTime { get { var n = Clock.UtcNow; var b = _own?.Hist != null ? _own.Hist.StartUtc : new DateTime(n.Year, n.Month, n.Day, n.Hour, 0, 0, DateTimeKind.Utc); return b.AddHours(FcHours); } }
 
@@ -105,7 +105,7 @@ public sealed partial class MainForm
 
         // banda e ora
         var bands = Row();
-        foreach (var b in new[] { "144", "432", "1296" })
+        foreach (var b in AppState.FcBands)
         {
             var k = b;
             var bt = Btn(b + " MHz", () => { _st.S.Set("fc_band", k); FcBandLook(); FcRefreshGains(); _fcMap?.InvalidateVisual(); }, false);
@@ -461,7 +461,7 @@ public sealed partial class MainForm
             {
                 var h = _own.Hist;
                 _fcMap?.ShowBox(h.LatMin, h.LatMax, h.LonMin, h.LonMax);
-                _st.S.Set("fc_band", h.FreqMHz >= 1000 ? "1296" : h.FreqMHz >= 400 ? "432" : "144");
+                _st.S.Set("fc_band", AppState.BandOf(h.FreqMHz));
                 FcBandLook(); FcRefreshGains();
                 FcSetStatus(L("Caso storico: ", "Historical case: ") + h.Name + " — " + h.Note + L(". Premi «Aggiorna previsione» per scaricare i profili d'archivio.", ". Press «Update forecast» to download the archive profiles."));
             }

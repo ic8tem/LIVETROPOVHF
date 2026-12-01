@@ -105,7 +105,7 @@ public static class CalcLog
           (p.Subsidence ? " → subsidenza (+1,5 dB)" : p.Ascent ? " → aria in salita (−2 dB)" : "") +
           $"; vento 850 hPa {F(p.Wind850)} m/s da {F(p.Dir850, "0")}°, T850 {F(p.T850)} °C" + (p.Scirocco ? " → scirocco" : "") +
           (Refractivity.UseCorrections ? "" : " (correzioni spente)"));
-        foreach (var f in new[] { 144.3, 432.2, 1296.2 })
+        foreach (var f in new[] { 144.3, 222.1, 432.2, 1296.2, 2320.1 })
         {
             var bd = p.BestDuct(f);
             W($"    {f:0} MHz (λ {299.792458 / f:0.00} m): {(bd == null ? "nessuno strato la intrappola" : $"intrappolata da {bd.Name}")} → guadagno {F(p.GainDb(f))} dB, indice {F(p.Index(f), "0.0")}");

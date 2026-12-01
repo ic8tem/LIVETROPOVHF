@@ -16,7 +16,7 @@ Non è una misura: è una stima fatta su un modello meteorologico con livelli di
 
 ## 2. Comandi della linguetta
 
-- Banda: 144, 432 o 1296 MHz. Mappa e calcolo usano la banda scelta.
+- Banda: 144, 222, 432, 1296 o 2320 MHz (222 e 2320 dalla 1.5.0). Mappa e calcolo usano la banda scelta. I 222 MHz sono una banda della sola Regione 2 (Americhe). Sui 2320 MHz il guadagno d'antenna è quello di una yagi lunga quanto il boom indicato (formula DL6WU): per una parabola si mette il boom che dà lo stesso guadagno.
 - Ora: il cursore sposta la previsione da adesso fino a 72 ore avanti, a passi di 3 ore.
 - Aggiorna previsione (zona visibile): scarica i profili GFS su una griglia di al massimo 240 punti che copre la mappa visibile. Il passo della griglia (0,5° o più) dipende dall'ingrandimento.
 - Stop: interrompe uno scaricamento o un calcolo.
