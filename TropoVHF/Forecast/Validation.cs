@@ -52,7 +52,7 @@ public static class Validation
             return ok ? own : null;
         }
         // base 1.3.1: le novità della 1.3.2 spente, si accendono una alla volta più sotto
-        Refractivity.UseDuctCeiling = false; Refractivity.UseHighPressure = false; Refractivity.UseSeaAir = false; Refractivity.UseMixScatter = false; Refractivity.UseCrplNormal = false; Refractivity.UseItuSuper = false;
+        Refractivity.UseDuctCeiling = false; Refractivity.UseHighPressure = false; Refractivity.UseSeaAir = false; Refractivity.UseMixScatter = false; Refractivity.UseCrplNormal = false; Refractivity.UseItuSuper = false; Refractivity.UseDeepWx = false;
         var gEv = Load(ev); var gCt = Load(ct);
         if (gEv == null) { File.WriteAllText(outFile, sb.ToString()); return 2; }
 

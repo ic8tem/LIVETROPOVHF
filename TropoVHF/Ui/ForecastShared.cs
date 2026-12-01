@@ -36,6 +36,7 @@ public static class FcDetails
         new(1, "fc_log", "Registro dettagliato su file", "Detailed log to file", 2),
         new(2, "fc_corr", "Correzioni meteo (Misme, subsidenza)", "Weather corrections (Misme, subsidence)", 0),
         new(2, "fc_seaair", "Contrasto aria-mare", "Air-sea contrast", 1),
+        new(2, "fc_deepwx", "Meteo approfondito (ICON/AROME, METAR)", "Detailed weather (ICON/AROME, METAR)", 1),
         new(2, "fc_nowcast", "Media con gli spot (corridoi)", "Blend with spots (corridors)", 0),
         new(2, "aprs_on", "Salti APRS 2 m e LoRa", "APRS hops 2 m and LoRa", 1),
         new(2, "fmdx_on", "Ricezioni FM-DX (webserver)", "FM-DX receptions (webservers)", 1),
@@ -53,7 +54,7 @@ public static class FcDetails
     /// <summary>Valori di partenza quando l'impostazione non c'è ancora (gli stessi di prima del riquadro).</summary>
     public static bool Default(string key) => key switch
     {
-        "fc_show_corr" or "fc_show_los" or "fc_flat" or "fc_log" or "fc_corr" or "fc_seaair" or "fc_nowcast" or "aprs_on" or "fmdx_on" => true,
+        "fc_show_corr" or "fc_show_los" or "fc_flat" or "fc_log" or "fc_corr" or "fc_seaair" or "fc_deepwx" or "fc_nowcast" or "aprs_on" or "fmdx_on" => true,
         _ => false
     };
 }
@@ -260,6 +261,7 @@ public static class ForecastText
             if (r.SoftN > 0) wx.Add(L("condotto morbido", "soft duct") + $" {r.SoftN} " + L("punti", "pts") + $" ({r.SoftMax:0.00})");
             if (!double.IsNaN(r.PersistFrac)) wx.Add(L("persistenza", "persistence") + $" {r.PersistFrac * 100:0}%");
             Line(L("Meteo lungo la tratta", "Weather along path"), string.Join(" · ", wx), r.SciroccoFrac > 0 || r.SubsFrac > 0.3 ? FcTone.Accent : FcTone.Normal);
+            if (r.LocalText != "") Line(L("Meteo locale", "Local weather") + (r.LocalModels != "" ? $" ({r.LocalModels})" : ""), r.LocalText + (r.LocalDb > 0 ? $" · {Sg(r.LocalDb):+0.0} dB" : ""), r.SeaAstd <= -2 || r.LocalDb > 0 ? FcTone.Accent : FcTone.Normal);
         }
         Line(L("Perdita prevista", "Predicted loss"), $"{Db(r.LpredDb)} dB · " + (r.LpredDb > 300 ? L("direzione chiusa da un ostacolo vicino", "direction blocked by nearby terrain") : r.Mechanism), FcTone.Strong, true);
         if (!double.IsNaN(r.ItmDb))

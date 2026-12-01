@@ -23,7 +23,7 @@ Non è una misura: è una stima fatta su un modello meteorologico con livelli di
 - Dettagli da mostrare (riquadro a destra della mappa): tre livelli, Essenziale, Normale e Completo, accendono un gruppo di caselle; ogni casella si può poi cambiare a mano. Le caselle sono in tre gruppi:
   - Sulla mappa: isolinee del guadagno, anche 3–7 dB (tratteggio), isobare, inversione termica, segni meteo S ↓ ↑, correlazione guadagno/pressione, zona di vista diretta (paragrafi 4, 5, 7 e 9 bis). I colori restano sempre.
   - Nel calcolo del segnale: tutte le righe del calcolo, profilo a Terra piatta, registro dei calcoli e registro dettagliato su file.
-  - Correzioni e dati in diretta: correzioni meteo (Misme, subsidenza), contrasto aria-mare, media con gli spot (corridoi), salti APRS 2 m e LoRa, oltre il monte senza perdite (paragrafi 4 bis, 9 bis, 9 quater e 10 bis).
+  - Correzioni e dati in diretta: correzioni meteo (Misme, subsidenza), contrasto aria-mare, meteo approfondito (ICON/AROME, METAR), media con gli spot (corridoi), salti APRS 2 m e LoRa, oltre il monte senza perdite (paragrafi 4 bis, 9 bis, 9 quater, 9 quinquies e 10 bis).
   - Essenziale tiene solo isolinee, correzioni meteo e media con gli spot; Normale aggiunge isobare, inversione, segni meteo, vista diretta, Terra piatta, aria-mare e APRS; Completo accende tutto. Il livello cambia solo cosa si vede e quali correzioni entrano: i calcoli restano gli stessi.
 - Sorgente dei dati e Caso storico: da dove arrivano i profili e quale giorno si guarda (paragrafi 3 bis e 3 ter).
 - La mia stazione e il corrispondente: locatore, antenne, potenza, cavi, rumore (paragrafi 7 e 12).
@@ -302,6 +302,32 @@ La correzione totale resta fra −3 e +3 dB e, senza condotto, il guadagno resta
 **La memoria della SST.** I modelli tengono la temperatura del mare quasi ferma durante la previsione. Il calo recente si ricava dalle analisi dei tre giorni prima (Open-Meteo, solo temperatura della superficie, solo celle di mare): massimo delle 72 ore prima meno il valore attuale. Se il servizio non risponde, il bonus di memoria non si applica.
 
 **Limiti.** La SST dei modelli sotto costa e nell'alto Adriatico è grossolana; il pennacchio freddo del Po, per esempio, è risolto male. La batimetria non entra nel calcolo: le sorgenti danno sempre la SST, che riassume già l'effetto del fondale. Il contrasto aria-mare si sovrappone in parte al termine di stabilità di Misme (§ 9 bis); per questo i bonus sono piccoli. Le soglie andranno tarate con i corridoi di spot e i QSO attraverso l'Adriatico.
+
+## 9 quinquies. Meteo approfondito: aria fredda al suolo, mare caldo e aggancio agli strati in quota (dalla 1.6.0)
+
+Il GFS ha celle di circa 25 km e pochi livelli vicino al suolo: non vede l'aria fredda che si forma in una notte serena e calma attorno alla stazione, né la differenza vera fra aria e mare lungo la costa. Con la casella «Meteo approfondito (ICON/AROME, METAR)», accesa di base, il calcolo di tratta chiede qualcosa di più.
+
+**Dati.** Ai due estremi e in 2–4 punti intermedi (secondo la lunghezza) il programma chiede a Open-Meteo i modelli a maglia fine, dal più fine al più largo: AROME HD di Météo-France (1,3 km, Francia e Corsica), ICON-2I di ItaliaMeteo-ARPAE (2,2 km, Italia), ICON-EU del DWD (7 km, Europa). Servono la temperatura a 2, 80, 120 e 180 m, la rugiada, il vento a 10 m, la temperatura della superficie (sul mare è la SST) e la pressione. Per l'ora attuale (±2 ore) agli estremi si usa anche il METAR dell'aeroporto più vicino (aviationweather.gov, NOAA), se è entro 40 km e con meno di 200 m di dislivello: temperatura e rugiada osservate, riportate alla quota della stazione (−6,5 K/km e −2 K/km), sostituiscono quelle del modello a 2 m. I dati si tengono per 30 minuti; nei casi storici non si chiedono.
+
+**Aria fredda al suolo agli estremi.** Con l'umidità specifica dei 2 m tenuta costante (ipotesi prudente), il programma calcola il gradiente di rifrattività fra 2 m e il livello più alto disponibile (180, 120 o 80 m) e, se M cala, il deficit e la lunghezza d'onda massima intrappolata (Kerr).
+
+| Condizione all'estremo (antenna dentro lo strato) | Correzione |
+| --- | --- |
+| inversione (aria più calda in alto di almeno 1 K) con condotto al suolo che intrappola la banda | +3 dB |
+| inversione con super-rifrazione (dN/dh ≤ −79 N/km) | +1 dB |
+| antenna sopra l'inversione, o niente inversione | 0 |
+
+Il totale dei due estremi è al massimo +4 dB. A 144 MHz un'inversione da irraggiamento di 100–200 m raramente intrappola la banda (servirebbe un deficit forte): di solito rinforza solo la rifrazione. Valori provvisori, da tarare con gli spot.
+
+**Mare più caldo dell'aria.** D'inverno, su una costa come quella tirrenica, il mare (16–17 °C) è spesso più caldo dell'aria (10–12 °C). L'aria fredda sopra l'acqua calda si scalda dal basso, diventa instabile e si rimescola: sul tratto marino spariscono i condotti al suolo e quelli d'evaporazione. Uno strato in quota (per esempio un'inversione da subsidenza a 950–925 hPa) invece resta. Per questo, dalla 1.6.0, la penalità aria-mare del § 9 quater (−1,5 e −3 dB) vale solo per gli strati vicini al suolo; per uno strato con la base oltre 150 m dal suolo non si toglie nulla, sia sulla mappa sia nel calcolo di tratta. Nel calcolo di tratta lo scarto aria−mare viene dai modelli fini, e il risultato lo dice in chiaro: «mare più caldo dell'aria di 6 °C: sul tratto marino l'aria si rimescola, niente condotti al suolo né d'evaporazione; conta solo lo strato in quota».
+
+**Aggancio a uno strato in quota (angolo critico).** Uno strato sopraelevato porta lontano solo il segnale che riesce a entrarci. Un raggio partito orizzontale da un'antenna arriva a Δ metri più in alto con un angolo di circa √(2Δ/ae), con ae ≈ 8500 km; il condotto lo trattiene se l'angolo non supera l'angolo critico √(2·deficit·10⁻⁶). Ne viene il distacco massimo fra antenna e strato:
+
+Δmax = ae · deficit · 10⁻⁶ ≈ 8,5 m per ogni unità M di deficit
+
+Con un deficit di 20 M il segnale entra se l'antenna è entro circa 170 m dalla base dello strato. Il calcolo usa Δmax in due punti: nel condotto su tutta la tratta (§ 10) l'accoppiamento conta solo il distacco oltre Δmax (3 dB + 1 dB ogni 10 m in più); nel condotto parziale il fattore sulle stazioni è 0,3 + 0,7·√(fT·fR), con f = e^(−(distacco − Δmax)/200 m). Se nessuna delle due antenne arriva allo strato, il risultato lo segnala: aggancio debole, apertura improbabile salvo dove lo strato scende verso la costa o con un'antenna in quota (vedi «via monte», § 10 bis).
+
+La riga «Meteo locale» del risultato riporta i modelli usati, il METAR, l'inversione ai due estremi, lo scarto aria-mare e l'aggancio. La casella si può spegnere per tornare al calcolo della 1.5.
 
 ## 10. Condotto su tutta la tratta
 

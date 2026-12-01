@@ -4,6 +4,11 @@ Le versioni 0.x sono beta: compilate dall'autore per prova, non pubblicate come 
 Numerazione: la cifra centrale sale con le funzioni nuove, l'ultima con le sole correzioni.
 Fino alla 0.3.0 il programma si chiamava "Previsione Tropo VHF" (TropoVHF).
 
+## 1.6.0 — 01/12/2026
+- Previsioni, meteo approfondito (casella nei Dettagli, accesa di base): nel calcolo di tratta i bassi strati vengono dai modelli a maglia fine (AROME HD 1,3 km, ICON-2I 2,2 km, ICON-EU 7 km, da Open-Meteo) e, per l'ora attuale, dal METAR dell'aeroporto più vicino agli estremi. Il programma vede l'aria fredda al suolo intorno alle antenne (inversione da irraggiamento: +1 dB con super-rifrazione, +3 dB con condotto al suolo, al massimo +4) e lo scarto fra aria e mare lungo la tratta. Nuova riga «Meteo locale» nel risultato (manuale § 9 quinquies).
+- Mare più caldo dell'aria: la penalità aria-mare vale ora solo per i condotti vicini all'acqua. Uno strato in quota (base oltre 150 m dal suolo) non perde dB, sulla mappa e nella tratta; il risultato dice in chiaro che sul mare l'aria si rimescola e che conta solo lo strato in quota.
+- Aggancio agli strati in quota con l'angolo critico: un'antenna entra nel condotto solo se dista dallo strato al massimo 8,5 m per unità M di deficit (circa 170 m con 20 M). L'accoppiamento del condotto su tutta la tratta e il fattore delle stazioni nel condotto parziale usano questo limite; se nessuna antenna ci arriva, il risultato lo segnala.
+
 ## 1.5.0 — 01/12/2026
 - Previsioni: due bande nuove, 222 MHz (1,25 m, solo Regione 2) e 2320 MHz (13 cm), oltre a 144, 432 e 1296. Mappa propria, calcolo di tratta, guadagno delle yagi, rumore e registro dei calcoli lavorano anche su queste frequenze; i pulsanti delle bande vanno a capo se il pannello è stretto.
 - Conferme dal vivo per banda: gli spot dei 222 e dei 2320 MHz confermano solo la propria banda (prima i 2320 finivano fra i 1296 e i 222 fra i 144).

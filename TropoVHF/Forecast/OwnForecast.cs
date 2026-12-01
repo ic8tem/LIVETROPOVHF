@@ -171,7 +171,15 @@ public sealed class ProfileResult
             g += VertDb;
         }
         g += HighPDb;
-        if (Refractivity.UseCorrections) g += SeaAirDb;
+        if (Refractivity.UseCorrections)
+        {
+            // 1.6.0: il mare più caldo dell'aria rimescola solo i primi metri: toglie i condotti al suolo e d'evaporazione,
+            // non uno strato sopraelevato (base oltre 150 m dal suolo), che quindi non perde dB
+            double sa = SeaAirDb;
+            var lay = bd ?? sl;
+            if (Refractivity.UseDeepWx && sa < 0 && lay != null && !lay.Surface && lay.DuctBase - Elev > Refractivity.ElevatedBaseM) sa = 0;
+            g += sa;
+        }
         // senza condotto il guadagno resta nel giallo: rosso e viola solo per i condotti (pieni o morbidi)
         if (bd == null && sf <= 0) g = Math.Min(g, Refractivity.NoDuctCapDb);
         return g;
@@ -209,6 +217,11 @@ public static class Refractivity
     public static bool UseHighPressure = true;
     /// <summary>1.3.2: contrasto aria-mare e memoria della temperatura del mare (§ 9 quater). Soglie in kelvin su θ925 − SST.</summary>
     public static bool UseSeaAir = true;
+    /// <summary>1.6.0: meteo approfondito: bassi strati da modelli fini (AROME, ICON-2I, ICON-EU) e METAR agli estremi,
+    /// aria-mare per tipo di condotto, aggancio agli strati sopraelevati con l'angolo critico (§ 9 quinquies).</summary>
+    public static bool UseDeepWx = true;
+    /// <summary>1.6.0: uno strato con la base oltre questa altezza dal suolo è «in quota»: il rimescolamento sul mare non lo tocca.</summary>
+    public const double ElevatedBaseM = 150;
     /// <summary>1.3.4: rinforzo pomeridiano del troposcatter oltre i rilievi (§ 8 ter), al massimo MixScatterDb.</summary>
     public static bool UseMixScatter = true;
     public const double MixScatterDb = 3;
