@@ -4,18 +4,17 @@ on:
     branches: [privato]
     paths: ['.github/workflows/dati-rete.yml', 'tools/rete/**']
 jobs:
-  sonda:
+  mese:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 350
     steps:
-      - name: Sonda API Parthenope, IGRA
-        run: |
-          A=https://api.meteo.uniparthenope.it
-          echo "=== calendar"; curl -s -m 60 "$A/products/wrf5/com63014/avail/calendar" | head -c 800; echo
-          echo "=== avail"; curl -s -m 60 "$A/products/wrf5/com63014/avail" | head -c 800; echo
-          for d in 20221213Z0000 20220413Z0000 20211230Z0000 20261130Z0000; do
-            echo "=== ts $d"; curl -s -m 90 "$A/products/wrf5/timeseries/com63014?date=$d" | python3 -c "import sys,json;j=json.load(sys.stdin);t=j.get('timeseries',[]);print(len(t), t[0].get('dateTime') if t else j, t[0].get('t2c') if t else '', t[0].get('tc950') if t else '')" 2>&1 | head -3
-          done
-          echo "=== forecast date"; curl -s -m 90 "$A/products/wrf5/forecast/com63014?date=20220413Z1200" | head -c 600; echo
-          echo "=== places"; curl -s -m 120 "$A/places" | python3 -c "import sys,json;j=json.load(sys.stdin);a=j if isinstance(j,list) else list(j.values());print(len(a));import collections;print(collections.Counter(''.join(c for c in x['id'] if c.isalpha()) for x in a).most_common(30))" 2>&1 | head -5
-          echo "=== IGRA"; curl -s -m 60 -I https://www.ncei.noaa.gov/data/integrated-global-radiosonde-archive/access/data-por/ITM00016245-data.txt.zip | head -5
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/rete }
+      - name: Scarica un mese (aprile 2022)
+        run: python3 tools/rete/scarica.py 2022-04 dati 160
+      - name: Primo confronto
+        if: always()
+        run: python3 tools/rete/confronta.py dati | tee dati/confronto.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: rete-2022-04, path: dati, retention-days: 30 }
