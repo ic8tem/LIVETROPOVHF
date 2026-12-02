@@ -23,7 +23,7 @@ with gzip.open(outp, "wt", newline="") as f:
     for ds in dates:
         y, m, dd = ds.split("-"); day = int(dd)
         g = f"cerra_{y}{m}{day:02d}.grib"
-        for k in range(3):
+        for k in range(40):
             try:
                 t0 = time.time()
                 cli.retrieve("reanalysis-cerra-height-levels", {
@@ -34,7 +34,12 @@ with gzip.open(outp, "wt", newline="") as f:
                 print(f"giorno {day}: scaricato {os.path.getsize(g) / 1e6:.0f} MB in {time.time() - t0:.0f} s", flush=True)
                 break
             except Exception as e:
-                print("CDS errore", day, e, flush=True); time.sleep(60 * (k + 1))
+                msg = str(e)
+                print("CDS errore", day, msg[:200], flush=True)
+                # coda piena (troppe richieste in attesa per questo dataset): si aspetta il proprio turno
+                if "queued requests" in msg or "Maximum number" in msg: time.sleep(180); continue
+                if k >= 2: break
+                time.sleep(60 * (k + 1))
         if not os.path.exists(g): continue
         data = {}
         with open(g, "rb") as fh:

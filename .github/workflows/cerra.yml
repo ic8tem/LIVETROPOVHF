@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 2
       matrix:
         # prima i giorni AIS di aprile 2022 (5 con condotti forti + 2 normali), poi 27/12/2021-3/1/2022
         date: ['2022-04-13', '2022-04-27', '2022-04-06', '2022-04-16', '2022-04-28', '2022-04-01', '2022-04-21',
