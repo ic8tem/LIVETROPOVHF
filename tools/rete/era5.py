@@ -49,7 +49,10 @@ hy = ml.hybrid.values; ih = np.where(hy >= L0)[0]; LEV = [int(h) for h in hy[ih]
 duct = [v for v in DUCT if v in sl]
 print("livelli", LEV[0], "-", LEV[-1], "parametri di condotto:", duct, flush=True)
 zs = sl["geopotential_at_surface"]
-zs = (zs.isel(time=0) if "time" in zs.dims else zs).isel(latitude=ila, longitude=ilo).values[II, JJ] / G
+# campo costante, ma nell'archivio ha l'asse dei tempi (vuoto prima del 1940): si legge alla prima data richiesta
+zs = (zs.sel(time=f"{dates[0]}T00:00") if "time" in zs.dims else zs).isel(latitude=ila, longitude=ilo).values[II, JJ] / G
+print("quota del suolo: valide", int(np.isfinite(zs).sum()), "su", zs.size, flush=True)
+if not np.isfinite(zs).all(): raise SystemExit("quota del suolo non valida")
 def get(ds, v, ts, lev=None):
     a = ds[v].sel(time=ts)
     if lev is not None: a = a.isel(hybrid=lev)
