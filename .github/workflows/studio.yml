@@ -2,7 +2,7 @@ name: studio
 on:
   push:
     branches: [privato]
-    paths: ['.github/workflows/studio.yml', 'tools/rete/studio.py']
+    paths: ['.github/workflows/studio.yml']
 permissions:
   contents: read
   actions: read

@@ -1,0 +1,30 @@
+name: studio-analisi
+# rifà solo l'analisi sui dati già scaricati dal run «studio» (nessun nuovo download di ERA5 e GFS)
+on:
+  push:
+    branches: [privato]
+    paths: ['.github/workflows/studio-analisi.yml', 'tools/rete/studio.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  analisi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/rete }
+      - uses: actions/download-artifact@v4
+        with: { path: dati, pattern: 'studio-20*', merge-multiple: true, run-id: 46986522005, github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v4
+        with: { name: luoghi, path: dati, run-id: 46827992739, github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v4
+        with: { name: rete-2022-04-b, path: mare, run-id: 46827159163, github-token: '${{ github.token }}' }
+      - run: cp mare/luoghi.csv dati/luoghi_mare.csv && pip install -q numpy scikit-learn
+      - name: Radiosondaggi dell'anno
+        run: python3 tools/rete/scarica2.py igra 2021-12,2022-01,2022-02,2022-03,2022-04,2022-05,2022-06,2022-07,2022-08,2022-09,2022-10,2022-11 dati/igra_anno.csv.gz
+      - name: Studio
+        run: python3 tools/rete/studio.py dati | tee studio.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: studio-rapporto, path: studio.txt, retention-days: 90 }

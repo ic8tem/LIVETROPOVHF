@@ -87,6 +87,7 @@ for p in sorted(glob.glob(os.path.join(d, "era5*.csv.gz"))):
             if len(pts) < 6: continue
             g, zb = strongest(pts)
             ec = [f(r.get(v)) for v in ECV]
+            ec = [None if x is None or x != x or x <= -0.999 else x for x in ec]  # ECMWF scrive −1 quando non c'è strato
             for v, x in zip(ECV, ec): ecraw[v].append(x)
             zz = sorted(prof); t100 = prof[min(zz, key=lambda z: abs(z - 100))][0]; t300 = prof[min(zz, key=lambda z: abs(z - 300))][0]
             rh300 = prof[min(zz, key=lambda z: abs(z - 300))][1]
@@ -122,7 +123,7 @@ print(f"righe GFS: {len(G)}")
 # ---------- 1. parametri ECMWF ----------
 print("\n== 1. Parametri di condotto di ECMWF (tutti i profili ERA5 nei luoghi)")
 for v in ECV:
-    x = np.array([q for q in ecraw[v] if q is not None and q == q])
+    x = np.array([q for q in ecraw[v] if q is not None])
     if len(x) == 0: print(f"  {v}: mai definito"); continue
     print(f"  {v}: definito {len(x)}/{len(ecraw[v])}, quantili 5/25/50/75/95%: " + " / ".join(f"{q:.4g}" for q in np.percentile(x, [5, 25, 50, 75, 95])))
 pr = [(E[(st[s], t)], v) for (s, t), v in RS.items() if (st.get(s), t) in E]
@@ -135,9 +136,14 @@ def tab(lbl, pairs):
 if pr:
     print("  (confronto con il condotto del radiosondaggio; POD = condotti RS visti, FAR = falsi allarmi, bias = condotti previsti / osservati)")
     tb = ECV.index("trapping_layer_base_height"); mg = ECV.index("minimum_vertical_gradient_of_refractivity_inside_trapping_layer")
-    tab("strato di intrappolamento ECMWF definito", [(e["ec"][tb] is not None and e["ec"][tb] == e["ec"][tb], o["duct"]) for e, o in pr])
-    for thr in (-0.3, -0.5, -1.0):
-        tab(f"gradiente minimo ECMWF ≤ {thr}", [(e["ec"][mg] is not None and e["ec"][mg] == e["ec"][mg] and e["ec"][mg] <= thr, o["duct"]) for e, o in pr])
+    tab("strato di intrappolamento ECMWF presente", [(e["ec"][tb] is not None, o["duct"]) for e, o in pr])
+    tab("strato ECMWF presente con base sotto 500 m", [(e["ec"][tb] is not None and e["ec"][tb] < 500, o["duct"]) for e, o in pr])
+    mgv = [e["ec"][mg] for e, _ in pr if e["ec"][mg] is not None]
+    if mgv:
+        for q in np.percentile(mgv, [25, 50, 75]):
+            tab(f"gradiente minimo ECMWF ≤ {q:.3g}", [(e["ec"][mg] is not None and e["ec"][mg] <= q, o["duct"]) for e, o in pr])
+    zz = [(e["ec"][tb], o["zb"]) for e, o in pr if e["ec"][tb] is not None and o["duct"]]
+    if len(zz) > 5: print(f"  base dello strato ECMWF contro base del condotto RS: mediane {S.median(a for a, _ in zz):.0f} m / {S.median(b for _, b in zz):.0f} m")
 
 # ---------- 2. ERA5 contro radiosondaggi ----------
 print("\n== 2. ERA5 ricostruito contro radiosondaggi: condotto nei primi 500 m")
@@ -165,21 +171,25 @@ try:
     from sklearn.metrics import roc_auc_score, brier_score_loss
 except ImportError:
     print("  scikit-learn mancante"); sys.exit()
+def addh(X, keys): return np.column_stack([X, [int(k[1][11:13]) in (21, 0, 3) for k in keys]])
 def gfeat(g):
     b = [x if x is not None else 0.0 for x in g["b"]]
     return b + [g["t2"], g["rh2"], g["slp"], g["ws"], g["dts"], g["inv"], g["drh"], g["zlo"]]
 GN = ["grad0-100", "grad100-300", "grad300-500", "T2", "UR2", "pressione", "vento10", "T2-Tsuolo", "inversione", "salto UR", "quota livello"]
 def tipo(pid): return places.get(pid, {}).get("tipo", "?").split(":")[0]
 # insiemi: (luogo, ora) con GFS; bersagli RS (stazioni) ed ERA5 (tutti i luoghi)
-rsX, rsY, rsM = [], [], []
+rsX, rsY, rsM, rsS, rsH, rsZ = [], [], [], [], [], []
 for (s, t), v in RS.items():
     g = G.get((st.get(s), t))
-    if g: rsX.append(gfeat(g)); rsY.append(v["duct"]); rsM.append(int(t[5:7]))
-e5X, e5Y, e5M = [], [], []
+    if g: rsX.append(gfeat(g)); rsY.append(v["duct"]); rsM.append(int(t[5:7])); rsS.append(s); rsH.append(int(t[11:13])); rsZ.append(v["zb"])
+e5X, e5Y, e5M, e5K = [], [], [], []
 for k, e in E.items():
     g = G.get(k)
-    if g and e["g"] is not None: e5X.append(gfeat(g)); e5Y.append(e["g"]); e5M.append(int(k[1][5:7]))
-rsX, rsY, rsM, e5X, e5Y, e5M = map(np.array, (rsX, rsY, rsM, e5X, e5Y, e5M))
+    if g and e["g"] is not None: e5X.append(gfeat(g)); e5Y.append(e["g"]); e5M.append(int(k[1][5:7])); e5K.append(k)
+rsX, rsY, rsM, e5X, e5Y, e5M, rsS, rsH, rsZ = map(np.array, (rsX, rsY, rsM, e5X, e5Y, e5M, rsS, rsH, rsZ))
+rsX = np.column_stack([rsX, rsH == 0])
+e5X = addh(e5X, e5K)  # ora: 00 o 12 UTC
+GN = GN + ["notte (00 UTC)"]
 print(f"  esempi GFS+RS: {len(rsY)} (condotti {int(rsY.sum()) if len(rsY) else 0}); esempi GFS+ERA5: {len(e5Y)}")
 if len(rsY) < 100 or rsY.sum() < 10: print("  troppo pochi esempi con radiosondaggio"); sys.exit()
 def evaluate(lbl, fitpred):
@@ -217,6 +227,42 @@ def fpD(fold):
     lr = LogisticRegression().fit(mC(rsX[tr]).reshape(-1, 1), rsY[tr])
     return lambda X: lr.predict_proba(mC(X).reshape(-1, 1))[:, 1]
 evaluate("D. come C, con taratura finale sui radiosondaggi", fpD)
+# E: logistica sulle stesse variabili (facile da portare nel programma)
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+def fpE(fold):
+    tr = (rsM % 2) != fold
+    m = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000)).fit(rsX[tr], rsY[tr])
+    return lambda X: m.predict_proba(X)[:, 1]
+evaluate("E. logistica GFS sui radiosondaggi (formula semplice)", fpE)
+# validazione lasciando fuori una stazione intera: vale anche dove non ci sono radiosondaggi?
+print("  validazione lasciando fuori una stazione alla volta (B ed E): ")
+from sklearn.metrics import roc_auc_score as AUC
+for sname in sorted(set(rsS)):
+    te = rsS == sname
+    if te.sum() < 100 or rsY[te].sum() < 10 or (~rsY[te]).sum() < 10: continue
+    mb = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, max_depth=3).fit(rsX[~te], rsY[~te])
+    me = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000)).fit(rsX[~te], rsY[~te])
+    ma = LogisticRegression(max_iter=1000).fit(rsX[~te][:, :1], rsY[~te])
+    print(f"    {sname}: n {te.sum()}, condotti {rsY[te].mean():.0%}, AUC A {AUC(rsY[te], ma.predict_proba(rsX[te][:, :1])[:, 1]):.2f}, "
+          f"B {AUC(rsY[te], mb.predict_proba(rsX[te])[:, 1]):.2f}, E {AUC(rsY[te], me.predict_proba(rsX[te])[:, 1]):.2f}")
+# condotti al suolo (base < 50 m) e sopraelevati (base ≥ 50 m): il modello B li distingue?
+for lbl, sel in (("al suolo (base < 50 m)", rsZ < 50), ("sopraelevati (base ≥ 50 m)", rsZ >= 50)):
+    y2 = rsY & sel
+    if y2.sum() < 30: print(f"  condotti {lbl}: pochi ({int(y2.sum())})"); continue
+    ps = []
+    for fold in (0, 1):
+        tr = (rsM % 2) != fold; te = ~tr
+        m = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, max_depth=3).fit(rsX[tr], y2[tr])
+        ps.append((m.predict_proba(rsX[te])[:, 1], y2[te]))
+    p = np.concatenate([a for a, _ in ps]); yy = np.concatenate([b for _, b in ps])
+    print(f"  condotti {lbl}: {int(y2.sum())} casi ({y2.mean():.0%}), AUC modello B {AUC(yy, p):.3f}")
+# importanza delle variabili del modello B (quello migliore)
+mB = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, max_depth=3).fit(rsX, rsY)
+from sklearn.inspection import permutation_importance as PI
+piB = PI(mB, rsX, rsY, scoring="roc_auc", n_repeats=5, random_state=0)
+print("  variabili più utili per il modello B:")
+for i in np.argsort(-piB.importances_mean)[:8]: print(f"    {GN[i]}: {piB.importances_mean[i]:+.3f}")
 # importanza delle variabili del modello C (permutazione sui radiosondaggi)
 from sklearn.inspection import permutation_importance
 m = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05, max_depth=4).fit(e5X, e5Y <= thr)
