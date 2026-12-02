@@ -1,0 +1,20 @@
+name: riconfronta
+on:
+  push:
+    branches: [privato]
+    paths: ['.github/workflows/riconfronta.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  confronta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/rete }
+      - uses: actions/download-artifact@v4
+        with: { name: rete-2022-04-c, path: dati, run-id: 46827992739, github-token: '${{ github.token }}' }
+      - run: python3 tools/rete/confronta2.py dati | tee confronto2.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: confronto2, path: confronto2.txt }
