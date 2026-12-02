@@ -2,7 +2,7 @@
   luoghi <cartella> <n_terra>                  comuni sparsi (uno per cella di 0,5°) + luogo WRF più vicino a ogni radiosondaggio
   wrf <luoghi.csv> <AAAA-MM> <out.csv.gz> <i> <n>   WRF Parthenope (corsa 00 UTC, prime 24 h) per la parte i di n
   gfs <luoghi.csv> <AAAA-MM> <out.csv.gz>      GFS d'archivio (Open-Meteo)
-  igra <AAAA-MM> <out.csv.gz>                  radiosondaggi IGRA v2 del mese (con tipo di livello)
+  igra <AAAA-MM[,AAAA-MM...]> <out.csv.gz>     radiosondaggi IGRA v2 dei mesi (con tipo di livello)
 Fonti: meteo@uniparthenope (IODL 2.0), Open-Meteo (CC BY 4.0), NOAA NCEI IGRA v2. I dati restano negli artifact.
 """
 import sys, os, json, time, random, gzip, io, zipfile, csv, urllib.request, datetime as dt
@@ -91,7 +91,8 @@ elif cmd == "gfs":
                 for q, t in enumerate(h["time"]): gw.writerow([p[0], t, r.get("elevation", "")] + [h.get(v, [None] * len(h["time"]))[q] for v in hv])
             log("GFS", k + len(chunk), "luoghi"); time.sleep(10)
 elif cmd == "igra":
-    month, outp = sys.argv[2], sys.argv[3]; y, m = map(int, month.split("-"))
+    month, outp = sys.argv[2], sys.argv[3]
+    mesi = {tuple(map(int, x.split("-"))) for x in month.split(",")}  # uno o più mesi AAAA-MM separati da virgole
     with gzip.open(outp, "wt", newline="") as igf:
         iw = csv.writer(igf); iw.writerow(["station", "time", "lvl", "p_hPa", "z_m", "t_C", "rh", "dpd_C"])
         for sid, (nome, _, _) in STAZ.items():
@@ -101,7 +102,7 @@ elif cmd == "igra":
                 for line in z.read(z.namelist()[0]).decode("ascii", "replace").splitlines():
                     if line.startswith("#"):
                         yy, mm, dd, hh = int(line[13:17]), int(line[18:20]), int(line[21:23]), int(line[24:26])
-                        cur = f"{yy:04d}-{mm:02d}-{dd:02d}T{hh:02d}:00" if (yy, mm) == (y, m) and hh != 99 else None
+                        cur = f"{yy:04d}-{mm:02d}-{dd:02d}T{hh:02d}:00" if (yy, mm) in mesi and hh != 99 else None
                         n += 1 if cur else 0; continue
                     if not cur: continue
                     p = int(line[9:15]); gph = int(line[16:21]); t = int(line[22:27]); rh = int(line[28:33]); dpd = int(line[34:39])

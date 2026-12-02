@@ -23,14 +23,19 @@ if sys.argv[1] == "sonda":
     m = op(ML); t = m["temperature"].sel(time="2022-04-13T00:00")
     print("ML ok", t.dims, float(t.isel(hybrid=-1, latitude=200, longitude=57).values))
     sys.exit()
+import datetime as dt
 dates, pdir, outp = sys.argv[1].split(","), sys.argv[2], sys.argv[3]
+if len(dates) == 1 and len(dates[0]) == 7:  # un mese intero AAAA-MM
+    d0 = dt.date(*map(int, dates[0].split("-")), 1); d1 = (d0.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+    dates = [str(d0 + dt.timedelta(days=i)) for i in range((d1 - d0).days)]
+GRID = float(os.environ.get("ERA5_GRID", "0.5"))  # passo della griglia mediterranea (0 = nessuna griglia)
 L0 = 115  # livello di modello più alto letto (≈ 1 km)
 G, R = 9.80665, 287.05
 pts = []
 for p in glob.glob(os.path.join(pdir, "luoghi*.csv")):
     for r in csv.DictReader(open(p)): pts.append((r["id"], float(r["lat"]), float(r["lon"])))
-for la in np.arange(30.0, 46.01, 0.5):
-    for lo in np.arange(-6.0, 36.01, 0.5):
+for la in (np.arange(30.0, 46.01, GRID) if GRID > 0 else []):
+    for lo in np.arange(-6.0, 36.01, GRID):
         pts.append((f"g{la:.1f}_{lo:.1f}", float(la), float(lo)))
 seen = set(); pts = [p for p in pts if not (p[0] in seen or seen.add(p[0]))]
 pts = [p for p in pts if 29.0 <= p[1] <= 47.5 and -7.0 <= p[2] <= 37.5]
