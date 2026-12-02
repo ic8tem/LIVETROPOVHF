@@ -2,7 +2,7 @@ name: dati-rete
 on:
   push:
     branches: [privato]
-    paths: ['.github/workflows/dati-rete.yml', 'tools/rete/**']
+    paths: ['.github/workflows/dati-rete.yml', 'tools/rete/scarica2.py']
 permissions:
   contents: read
   actions: read
