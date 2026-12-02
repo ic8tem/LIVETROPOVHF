@@ -1,0 +1,17 @@
+name: era5
+on:
+  push:
+    branches: [privato]
+    paths: ['.github/workflows/era5.yml', 'tools/rete/era5.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/rete }
+      - run: pip install -q gcsfs xarray zarr numpy
+      - run: python3 tools/rete/era5.py sonda
