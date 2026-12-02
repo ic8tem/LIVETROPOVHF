@@ -1,0 +1,60 @@
+name: studio
+on:
+  push:
+    branches: [privato]
+    paths: ['.github/workflows/studio.yml', 'tools/rete/studio.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mese:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        mese: ['2021-12', '2022-01', '2022-02', '2022-03', '2022-04', '2022-05',
+               '2022-06', '2022-07', '2022-08', '2022-09', '2022-10', '2022-11']
+    env:
+      ERA5_GRID: '1.0'
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/rete }
+      - uses: actions/download-artifact@v4
+        with: { name: luoghi, path: luoghi, run-id: 46827992739, github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v4
+        with: { name: rete-2022-04-b, path: mare, run-id: 46827159163, github-token: '${{ github.token }}' }
+      - run: cp mare/luoghi.csv luoghi/luoghi_mare.csv && pip install -q gcsfs xarray zarr numpy
+      - name: ERA5 del mese
+        run: mkdir -p out && python3 tools/rete/era5.py ${{ matrix.mese }} luoghi out/era5_${{ matrix.mese }}.csv.gz
+      - name: GFS del mese
+        run: |
+          for f in luoghi/luoghi_staz.csv luoghi/luoghi_terra.csv luoghi/luoghi_mare.csv; do
+            python3 tools/rete/scarica2.py gfs $f ${{ matrix.mese }} out/gfs_${{ matrix.mese }}_$(basename $f .csv).csv.gz || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'studio-${{ matrix.mese }}', path: out, retention-days: 30 }
+  analisi:
+    needs: mese
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/rete }
+      - uses: actions/download-artifact@v4
+        with: { path: dati, pattern: 'studio-*', merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { name: luoghi, path: dati, run-id: 46827992739, github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v4
+        with: { name: rete-2022-04-b, path: mare, run-id: 46827159163, github-token: '${{ github.token }}' }
+      - run: cp mare/luoghi.csv dati/luoghi_mare.csv && pip install -q numpy scikit-learn
+      - name: Radiosondaggi dell'anno
+        run: python3 tools/rete/scarica2.py igra 2021-12,2022-01,2022-02,2022-03,2022-04,2022-05,2022-06,2022-07,2022-08,2022-09,2022-10,2022-11 dati/igra_anno.csv.gz
+      - name: Studio
+        run: python3 tools/rete/studio.py dati | tee studio.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: studio-rapporto, path: studio.txt, retention-days: 90 }
