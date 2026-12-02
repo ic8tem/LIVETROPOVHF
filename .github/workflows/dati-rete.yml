@@ -3,18 +3,23 @@ on:
   push:
     branches: [privato]
     paths: ['.github/workflows/dati-rete.yml', 'tools/rete/**']
+permissions:
+  contents: read
+  actions: read
 jobs:
   mese:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: tools/rete }
-      - name: Scarica un mese (aprile 2022)
-        run: python3 tools/rete/scarica.py 2022-04 dati 160
+      - uses: actions/download-artifact@v4
+        with: { name: rete-2022-04, path: dati, run-id: 46755133622, github-token: '${{ github.token }}' }
+      - name: Riprendi (WRF parziale) e scarica GFS e IGRA
+        run: python3 tools/rete/scarica.py 2022-04 dati 160 riprendi
       - name: Primo confronto
         if: always()
         run: python3 tools/rete/confronta.py dati | tee dati/confronto.txt
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: rete-2022-04, path: dati, retention-days: 30 }
+        with: { name: rete-2022-04-b, path: dati, retention-days: 30 }

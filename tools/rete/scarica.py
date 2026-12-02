@@ -29,8 +29,22 @@ def get(url, tries=3, timeout=120):
 
 def log(*a): print(*a, flush=True)
 
+resume = len(sys.argv) > 4 and sys.argv[4] == "riprendi"
+if resume:
+    # wrf.csv.gz troncato da un run interrotto: si recupera quello che c'è e si scaricano solo GFS e IGRA
+    import zlib
+    rawz = open(os.path.join(out, "wrf.csv.gz"), "rb").read()
+    txt = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(rawz).decode("utf-8", "replace")
+    lines = txt.split("\n")[:-1]
+    ids = {l.split(",")[0] for l in lines[1:]}
+    with gzip.open(os.path.join(out, "wrf.csv.gz"), "wt") as f: f.write("\n".join(lines) + "\n")
+    sel = [tuple(r.values()) for r in csv.DictReader(open(os.path.join(out, "luoghi.csv"))) if r["id"] in ids]
+    sel = [(a, b, float(c), float(d), e) for a, b, c, d, e in sel]
+    with open(os.path.join(out, "luoghi.csv"), "w", newline="") as f:
+        w = csv.writer(f); w.writerow(["id", "tipo", "lat", "lon", "nome"]); w.writerows(sel)
+    log("ripresa: righe WRF", len(lines) - 1, "luoghi", len(sel))
 # ---------- luoghi ----------
-raw = json.loads(get(API + "/places", timeout=300))
+raw = [] if resume else json.loads(get(API + "/places", timeout=300))
 items = raw if isinstance(raw, list) else (raw.get("places") or list(raw.values()))
 pl = []
 for x in items:
@@ -45,6 +59,7 @@ log("tipi", Counter(p[1] for p in pl).most_common(25))
 sea = [p for p in pl if p[1] in ("ca", "med", "IIM")]
 com = [p for p in pl if p[1] == "com"]
 random.seed(20220401)
+if resume: com = sea = []
 # comuni: un campione distribuito, uno per cella di 0,5° quando possibile
 cells = {}
 for p in com:
@@ -53,20 +68,21 @@ comsel = [random.choice(v) for v in cells.values()]
 random.shuffle(comsel)
 seasel = sea[:]
 random.shuffle(seasel)
-sel = seasel[: nplaces // 3] + comsel[: nplaces - min(len(seasel), nplaces // 3)]
+if not resume:
+    sel = seasel[: nplaces // 3] + comsel[: nplaces - min(len(seasel), nplaces // 3)]
+    with open(os.path.join(out, "luoghi.csv"), "w", newline="") as f:
+        w = csv.writer(f); w.writerow(["id", "tipo", "lat", "lon", "nome"]); w.writerows(sel)
 log("scelti", len(sel), "di cui mare", sum(1 for p in sel if p[1] != "com"))
-with open(os.path.join(out, "luoghi.csv"), "w", newline="") as f:
-    w = csv.writer(f); w.writerow(["id", "tipo", "lat", "lon", "nome"]); w.writerows(sel)
 
 # ---------- WRF ----------
 y, m = map(int, month.split("-"))
 d0 = dt.date(y, m, 1); d1 = (d0.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
 days = [d0 + dt.timedelta(days=i) for i in range((d1 - d0).days)]
 fields = ["t2c", "rh2", "slp", "u10m", "v10m"] + [f"tc{l}" for l in LEV] + [f"rh{l}" for l in LEV] + [f"u{l}" for l in LEV] + [f"v{l}" for l in LEV]
-wf = gzip.open(os.path.join(out, "wrf.csv.gz"), "wt", newline="")
+wf = open(os.devnull, "w") if resume else gzip.open(os.path.join(out, "wrf.csv.gz"), "wt", newline="")
 ww = csv.writer(wf); ww.writerow(["id", "time"] + fields)
 calls = ok = 0; t0 = time.time()
-for p in sel:
+for p in ([] if resume else sel):
     for d in days:
         url = f"{API}/products/wrf5/timeseries/{p[0]}?date={d:%Y%m%d}Z0000"
         calls += 1
@@ -80,6 +96,7 @@ for p in sel:
             log("WRF errore", p[0], d, e)
         time.sleep(0.4)
     log(f"WRF {p[0]} {p[4]} ok {ok}/{calls} in {time.time() - t0:.0f} s")
+    wf.flush()
 wf.close()
 
 # ---------- GFS (Open-Meteo, archivio delle previsioni) ----------
