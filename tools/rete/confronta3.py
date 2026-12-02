@@ -63,18 +63,28 @@ for p in glob.glob(os.path.join(d, "igra*.csv.gz")):
     for r in csv.DictReader(gzip.open(p, "rt")): snd.setdefault((r["station"], r["time"]), []).append(r)
 igra, igmin = {}, {}
 for (sid, t), rows in snd.items():
-    sfc = [r for r in rows if r.get("lvl", "").strip().endswith("1") and r["z_m"]]
-    if not sfc: continue
-    z0 = f(sfc[0]["z_m"]); pts = []
+    # quote ricavate dalla pressione (ipsometrica) a partire dal livello più basso: l'altezza geopotenziale manca spesso al suolo
+    lev = []
     for r in rows:
-        pp, z, tc, rh, dpd = f(r["p_hPa"]), f(r["z_m"]), f(r["t_C"]), f(r["rh"]), f(r["dpd_C"])
-        if None in (pp, z, tc): continue
+        pp, tc, rh, dpd = f(r["p_hPa"]), f(r["t_C"]), f(r["rh"]), f(r["dpd_C"])
+        if pp is None or tc is None: continue
         if rh is None and dpd is not None: rh = 100 * es(tc - dpd) / es(tc)
         if rh is None: continue
-        pts.append((max(2.0, z - z0), N(pp, tc, rh)))
-    pts = sorted(set(pts))
-    if len(pts) >= 3: igra[(sid, t)] = grads(pts); igmin[(sid, t)] = mindn(pts)
-st = {r["tipo"][5:]: r["id"] for r in places.values() if r["tipo"].startswith("staz:")}
+        lev.append((pp, tc, min(100.0, rh)))
+    lev = sorted(set(lev), key=lambda x: -x[0])
+    if len(lev) < 3: continue
+    pts, z = [(2.0, N(*lev[0]))], 2.0
+    for (p1, t1, _), (p2, t2, rh2) in zip(lev, lev[1:]):
+        z += 287.05 * ((t1 + t2) / 2 + 273.15) / 9.80665 * math.log(p1 / p2)
+        pts.append((z, N(p2, t2, rh2)))
+    igra[(sid, t)] = grads(pts)
+    try: igmin[(sid, t)] = mindn(pts)
+    except NameError: pass
+st = {}
+for p in glob.glob(os.path.join(d, "luoghi*.csv")):
+    for r in csv.DictReader(open(p)):
+        if r["tipo"].startswith("staz:"): st[r["tipo"][5:]] = r["id"]
+print("stazioni con luogo:", len(st), "sondaggi:", len(igra), "di cui con luogo:", sum(1 for k in igra if k[0] in st))
 def table(title, pairs, la, lb):
     print(f"\n== {title}")
     for bi, (a, b) in enumerate(BANDS):
