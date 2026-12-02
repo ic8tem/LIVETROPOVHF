@@ -1,12 +1,11 @@
 """LIVETROPOVHF — rete per il profilo fine: CERRA (Copernicus, licenza CC-BY) sui livelli di altezza 15-500 m.
-Uso: python cerra.py <AAAA-MM> <giorno_da> <giorno_a> <cartella_luoghi> <out.csv.gz>
+Uso: python cerra.py <AAAA-MM-GG[,AAAA-MM-GG...]> <cartella_luoghi> <out.csv.gz>
 Per ogni giorno una richiesta (3 variabili × 11 livelli × 8 analisi = 264 campi, sotto il limite del CDS),
 poi si estraggono i profili nei luoghi già usati per WRF e GFS e su una griglia di 0,5° sul Mediterraneo; il GRIB si cancella.
 """
 import sys, os, csv, gzip, glob, time, math
 import numpy as np, cdsapi, eccodes
-month, d0, d1, pdir, outp = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5]
-y, m = month.split("-")
+dates, pdir, outp = sys.argv[1].split(","), sys.argv[2], sys.argv[3]
 LEVS = [15, 30, 50, 75, 100, 150, 200, 250, 300, 400, 500]
 pts = []
 for p in glob.glob(os.path.join(pdir, "luoghi*.csv")):
@@ -21,9 +20,10 @@ idx = None
 with gzip.open(outp, "wt", newline="") as f:
     w = csv.writer(f)
     w.writerow(["id", "time", "lsm_lat", "lsm_lon"] + [f"{v}{z}" for z in LEVS for v in ("t", "r", "p")])
-    for day in range(d0, d1 + 1):
+    for ds in dates:
+        y, m, dd = ds.split("-"); day = int(dd)
         g = f"cerra_{y}{m}{day:02d}.grib"
-        for k in range(4):
+        for k in range(3):
             try:
                 t0 = time.time()
                 cli.retrieve("reanalysis-cerra-height-levels", {

@@ -59,8 +59,7 @@ for p in glob.glob(os.path.join(d, "wrf*.csv.gz")):
     except EOFError: print("troncato", p)
 # radiosondaggi
 snd = {}
-p = os.path.join(d, "igra.csv.gz")
-if os.path.exists(p):
+for p in glob.glob(os.path.join(d, "igra*.csv.gz")):
     for r in csv.DictReader(gzip.open(p, "rt")): snd.setdefault((r["station"], r["time"]), []).append(r)
 igra, igmin = {}, {}
 for (sid, t), rows in snd.items():
@@ -97,3 +96,11 @@ both = [(k, cer[k], gfs[k]) for k in cer if k in gfs]
 table("CERRA contro GFS (tutti i luoghi, ore comuni)", [(c, g) for k, c, g in both], "CERRA", "GFS")
 both = [(k, cer[k], wrf[k]) for k in cer if k in wrf]
 table("CERRA contro WRF (ore comuni)", [(c, w) for k, c, w in both], "CERRA", "WRF")
+
+from collections import defaultdict
+day = defaultdict(lambda: [0, 0])
+for k, v in cermin.items():
+    if v is None: continue
+    dd = k[1][:10]; day[dd][1] += 1; day[dd][0] += v <= -157
+print("\n== CERRA nei luoghi: profili con condotto (dN/dh ≤ −157 nei primi 500 m) per giorno")
+for dd in sorted(day): print(f"  {dd}: {day[dd][0]}/{day[dd][1]} ({day[dd][0] / day[dd][1]:.0%})")

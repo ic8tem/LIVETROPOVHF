@@ -14,7 +14,9 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        days: ['1 6', '7 12', '13 18', '19 24', '25 30']
+        # prima i giorni AIS di aprile 2022 (5 con condotti forti + 2 normali), poi 27/12/2021-3/1/2022
+        date: ['2022-04-13', '2022-04-27', '2022-04-06', '2022-04-16', '2022-04-28', '2022-04-01', '2022-04-21',
+               '2021-12-27', '2021-12-29', '2021-12-30', '2021-12-31', '2022-01-01', '2022-01-02', '2022-01-03']
     env:
       CDSAPI_URL: https://cds.climate.copernicus.eu/api
       CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
@@ -28,8 +30,7 @@ jobs:
       - run: cp mare/luoghi.csv luoghi/luoghi_mare.csv && pip install -q cdsapi eccodes eccodeslib numpy
       - name: CERRA
         run: |
-          set -- ${{ matrix.days }}
-          mkdir -p out && python3 tools/rete/cerra.py 2022-04 $1 $2 luoghi out/cerra_$1.csv.gz
+          mkdir -p out && python3 tools/rete/cerra.py ${{ matrix.date }} luoghi out/cerra_${{ matrix.date }}.csv.gz
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'cerra-${{ strategy.job-index }}', path: out }
@@ -47,7 +48,14 @@ jobs:
         with: { name: rete-2022-04-c, path: dati, run-id: 46827992739, github-token: '${{ github.token }}' }
       - uses: actions/download-artifact@v4
         with: { name: luoghi, path: dati, run-id: 46827992739, github-token: '${{ github.token }}' }
-      - run: python3 tools/rete/confronta3.py dati | tee dati/confronto3.txt
+      - name: GFS e IGRA di dicembre 2021 e gennaio 2022, confronto
+        run: |
+          mkdir -p luo && cp dati/luoghi_*.csv luo/ 2>/dev/null; ls dati
+          for mth in 2021-12 2022-01; do
+            for f in dati/luoghi_staz.csv dati/luoghi_terra.csv; do python3 tools/rete/scarica2.py gfs $f $mth dati/gfs_${mth}_$(basename $f .csv).csv.gz || true; done
+            python3 tools/rete/scarica2.py igra $mth dati/igra_$mth.csv.gz || true
+          done
+          python3 tools/rete/confronta3.py dati | tee dati/confronto3.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: cerra-2022-04, path: dati, retention-days: 30 }
