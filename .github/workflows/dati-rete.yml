@@ -7,19 +7,54 @@ permissions:
   contents: read
   actions: read
 jobs:
-  mese:
+  luoghi:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/rete }
+      - run: python3 tools/rete/scarica2.py luoghi luoghi 40
+      - uses: actions/upload-artifact@v4
+        with: { name: luoghi, path: luoghi }
+  wrf:
+    needs: luoghi
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['terra 0 4', 'terra 1 4', 'terra 2 4', 'terra 3 4', 'staz 0 2', 'staz 1 2']
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: tools/rete }
       - uses: actions/download-artifact@v4
-        with: { name: rete-2022-04, path: dati, run-id: 46755133622, github-token: '${{ github.token }}' }
-      - name: Riprendi (WRF parziale) e scarica GFS e IGRA
-        run: python3 tools/rete/scarica.py 2022-04 dati 160 riprendi
-      - name: Primo confronto
-        if: always()
-        run: python3 tools/rete/confronta.py dati | tee dati/confronto.txt
+        with: { name: luoghi, path: luoghi }
+      - name: WRF
+        run: |
+          set -- ${{ matrix.part }}
+          mkdir -p out && python3 tools/rete/scarica2.py wrf luoghi/luoghi_$1.csv 2022-04 out/wrf_$1_$2.csv.gz $2 $3
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: rete-2022-04-b, path: dati, retention-days: 30 }
+        with: { name: 'wrf-${{ strategy.job-index }}', path: out }
+  unisci:
+    needs: wrf
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/rete }
+      - uses: actions/download-artifact@v4
+        with: { name: rete-2022-04-b, path: mare, run-id: 46827159163, github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v4
+        with: { path: dati, pattern: 'wrf-*', merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { name: luoghi, path: dati }
+      - name: GFS, IGRA e confronto
+        run: |
+          cp mare/wrf.csv.gz dati/wrf_mare.csv.gz; cp mare/gfs.csv.gz dati/gfs_mare.csv.gz; cp mare/luoghi.csv dati/luoghi_mare.csv
+          python3 tools/rete/scarica2.py gfs dati/luoghi_terra.csv 2022-04 dati/gfs_terra.csv.gz
+          python3 tools/rete/scarica2.py gfs dati/luoghi_staz.csv 2022-04 dati/gfs_staz.csv.gz
+          python3 tools/rete/scarica2.py igra 2022-04 dati/igra.csv.gz
+          python3 tools/rete/confronta2.py dati | tee dati/confronto2.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: rete-2022-04-c, path: dati, retention-days: 30 }
