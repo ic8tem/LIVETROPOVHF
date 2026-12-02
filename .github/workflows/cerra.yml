@@ -1,0 +1,53 @@
+name: cerra
+on:
+  push:
+    branches: [privato]
+    paths: ['.github/workflows/cerra.yml', 'tools/rete/cerra.py', 'tools/rete/confronta3.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  scarica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        days: ['1 6', '7 12', '13 18', '19 24', '25 30']
+    env:
+      CDSAPI_URL: https://cds.climate.copernicus.eu/api
+      CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/rete }
+      - uses: actions/download-artifact@v4
+        with: { name: luoghi, path: luoghi, run-id: 46827992739, github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v4
+        with: { name: rete-2022-04-b, path: mare, run-id: 46827159163, github-token: '${{ github.token }}' }
+      - run: cp mare/luoghi.csv luoghi/luoghi_mare.csv && pip install -q cdsapi eccodes eccodeslib numpy
+      - name: CERRA
+        run: |
+          set -- ${{ matrix.days }}
+          mkdir -p out && python3 tools/rete/cerra.py 2022-04 $1 $2 luoghi out/cerra_$1.csv.gz
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'cerra-${{ strategy.job-index }}', path: out }
+  unisci:
+    needs: scarica
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/rete }
+      - uses: actions/download-artifact@v4
+        with: { path: dati, pattern: 'cerra-*', merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: rete-2022-04-c, path: dati, run-id: 46827992739, github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v4
+        with: { name: luoghi, path: dati, run-id: 46827992739, github-token: '${{ github.token }}' }
+      - run: python3 tools/rete/confronta3.py dati | tee dati/confronto3.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: cerra-2022-04, path: dati, retention-days: 30 }
