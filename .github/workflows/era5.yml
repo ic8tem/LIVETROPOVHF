@@ -2,16 +2,65 @@ name: era5
 on:
   push:
     branches: [privato]
-    paths: ['.github/workflows/era5.yml', 'tools/rete/era5.py']
+    paths: ['.github/workflows/era5.yml', 'tools/rete/era5.py', 'tools/rete/confronta4.py']
 permissions:
   contents: read
   actions: read
 jobs:
   sonda:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: tools/rete }
       - run: pip install -q gcsfs xarray zarr numpy
       - run: python3 tools/rete/era5.py sonda
+  scarica:
+    needs: sonda
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        # giorni AIS di aprile 2022 (5 con condotti forti + 2 normali), poi 27/12/2021-3/1/2022
+        date: ['2022-04-13', '2022-04-27', '2022-04-06', '2022-04-16', '2022-04-28', '2022-04-01', '2022-04-21',
+               '2021-12-27', '2021-12-29', '2021-12-30', '2021-12-31', '2022-01-01', '2022-01-02', '2022-01-03']
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/rete }
+      - uses: actions/download-artifact@v4
+        with: { name: luoghi, path: luoghi, run-id: 46827992739, github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v4
+        with: { name: rete-2022-04-b, path: mare, run-id: 46827159163, github-token: '${{ github.token }}' }
+      - run: cp mare/luoghi.csv luoghi/luoghi_mare.csv && pip install -q gcsfs xarray zarr numpy
+      - name: ERA5
+        run: mkdir -p out && python3 tools/rete/era5.py ${{ matrix.date }} luoghi out/era5_${{ matrix.date }}.csv.gz
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'era5-${{ strategy.job-index }}', path: out }
+  unisci:
+    needs: scarica
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/rete }
+      - uses: actions/download-artifact@v4
+        with: { path: dati, pattern: 'era5-*', merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: rete-2022-04-c, path: dati, run-id: 46827992739, github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v4
+        with: { name: luoghi, path: dati, run-id: 46827992739, github-token: '${{ github.token }}' }
+      - name: GFS e IGRA di dicembre 2021 e gennaio 2022, confronto
+        run: |
+          ls dati
+          for mth in 2021-12 2022-01; do
+            for f in dati/luoghi_staz.csv dati/luoghi_terra.csv; do python3 tools/rete/scarica2.py gfs $f $mth dati/gfs_${mth}_$(basename $f .csv).csv.gz || true; done
+            python3 tools/rete/scarica2.py igra $mth dati/igra_$mth.csv.gz || true
+          done
+          python3 tools/rete/confronta4.py dati | tee dati/confronto4.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: era5-ml, path: dati, retention-days: 30 }
