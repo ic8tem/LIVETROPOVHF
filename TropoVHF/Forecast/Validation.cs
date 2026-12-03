@@ -205,7 +205,7 @@ public static class Validation
             }
         }
         Refractivity.UseCorrections = true; Refractivity.UseSoftDuct = true; Refractivity.UsePersistence = true;
-        Refractivity.UseDuctStat = true; Refractivity.DuctStatMaxDb = 4; Refractivity.DuctStatMinDb = 2; Refractivity.DuctStatElev = false;
+        Refractivity.UseDuctStat = false; Refractivity.DuctStatMaxDb = 4; Refractivity.DuctStatMinDb = 2; Refractivity.DuctStatElev = false;
 
         // ---- ITM (Longley-Rice, NTIA) sulle tratte reali, terreno da Open-Meteo (DEM Copernicus 90 m, 100 punti per tratta):
         // quanti QSO si spiegano con una giornata normale, e se il guadagno previsto copre quello che manca

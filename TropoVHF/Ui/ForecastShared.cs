@@ -37,7 +37,7 @@ public static class FcDetails
         new(2, "fc_corr", "Correzioni meteo (Misme, subsidenza)", "Weather corrections (Misme, subsidence)", 0),
         new(2, "fc_seaair", "Contrasto aria-mare", "Air-sea contrast", 1),
         new(2, "fc_deepwx", "Meteo approfondito (ICON/AROME, METAR)", "Detailed weather (ICON/AROME, METAR)", 1),
-        new(2, "fc_ductstat", "Probabilità di condotto (radiosondaggi)", "Duct probability (radiosondes)", 1),
+        new(2, "fc_ductstat", "Probabilità di condotto nel guadagno (prova)", "Duct probability in the gain (trial)", 2),
         new(2, "fc_nowcast", "Media con gli spot (corridoi)", "Blend with spots (corridors)", 0),
         new(2, "aprs_on", "Salti APRS 2 m e LoRa", "APRS hops 2 m and LoRa", 1),
         new(2, "fmdx_on", "Ricezioni FM-DX (webserver)", "FM-DX receptions (webservers)", 1),
@@ -55,7 +55,7 @@ public static class FcDetails
     /// <summary>Valori di partenza quando l'impostazione non c'è ancora (gli stessi di prima del riquadro).</summary>
     public static bool Default(string key) => key switch
     {
-        "fc_show_corr" or "fc_show_los" or "fc_flat" or "fc_log" or "fc_corr" or "fc_seaair" or "fc_deepwx" or "fc_ductstat" or "fc_nowcast" or "aprs_on" or "fmdx_on" => true,
+        "fc_show_corr" or "fc_show_los" or "fc_flat" or "fc_log" or "fc_corr" or "fc_seaair" or "fc_deepwx" or "fc_nowcast" or "aprs_on" or "fmdx_on" => true,
         _ => false
     };
 }
@@ -264,7 +264,7 @@ public static class ForecastText
             Line(L("Meteo lungo la tratta", "Weather along path"), string.Join(" · ", wx), r.SciroccoFrac > 0 || r.SubsFrac > 0.3 ? FcTone.Accent : FcTone.Normal);
             if (!double.IsNaN(r.PDuctMean))
                 Line(L("Probabilità di condotto", "Duct probability"), L("{0:0}% (al suolo {1:0}%, sopraelevato {2:0}%; clima {3:0}%)", "{0:0}% (surface {1:0}%, elevated {2:0}%; climate {3:0}%)",
-                     r.PDuctMean * 100, r.PDuctSurfMean * 100, r.PDuctElevMean * 100, DuctModel.Totale_Clima * 100) + (Math.Abs(r.DuctStatDb) >= 0.05 ? $" · {Sg(r.DuctStatDb):+0.0;-0.0} dB" : "") + (Refractivity.UseDuctStat ? "" : L(" (spento)", " (off)")),
+                     r.PDuctMean * 100, r.PDuctSurfMean * 100, r.PDuctElevMean * 100, DuctModel.Totale_Clima * 100) + (Math.Abs(r.DuctStatDb) >= 0.05 ? $" · {Sg(r.DuctStatDb):+0.0;-0.0} dB" : "") + (Refractivity.UseDuctStat ? "" : L(" (solo informazione)", " (information only)")),
                      r.PDuctMean >= 0.6 ? FcTone.Accent : FcTone.Normal);
             if (r.LocalText != "") Line(L("Meteo locale", "Local weather") + (r.LocalModels != "" ? $" ({r.LocalModels})" : ""), r.LocalText + (r.LocalDb > 0 ? $" · {Sg(r.LocalDb):+0.0} dB" : ""), r.SeaAstd <= -2 || r.LocalDb > 0 ? FcTone.Accent : FcTone.Normal);
         }

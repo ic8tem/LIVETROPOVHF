@@ -237,8 +237,9 @@ public static class Refractivity
     /// <summary>1.6.0: meteo approfondito: bassi strati da modelli fini (AROME, ICON-2I, ICON-EU) e METAR agli estremi,
     /// aria-mare per tipo di condotto, aggancio agli strati sopraelevati con l'angolo critico (§ 9 quinquies).</summary>
     public static bool UseDeepWx = true;
-    /// <summary>1.7.0: probabilità di condotto dal modello statistico sui radiosondaggi del Mediterraneo (§ 9 sexies).</summary>
-    public static bool UseDuctStat = true;
+    /// <summary>1.7.0: la probabilità di condotto (§ 9 sexies) entra nel guadagno. Spenta di base: sui QSO di validazione
+    /// non ha migliorato la previsione; la probabilità si calcola e si mostra comunque.</summary>
+    public static bool UseDuctStat = false;
     public static double DuctStatMaxDb = 4, DuctStatMinDb = 2;
     /// <summary>La correzione usa la probabilità di condotto sopraelevato (base da 50 m) invece di quella di un condotto qualsiasi.</summary>
     public static bool DuctStatElev = false;

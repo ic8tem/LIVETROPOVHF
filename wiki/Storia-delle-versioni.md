@@ -4,6 +4,11 @@ Le versioni 0.x sono beta: compilate dall'autore per prova, non pubblicate come 
 Numerazione: la cifra centrale sale con le funzioni nuove, l'ultima con le sole correzioni.
 Fino alla 0.3.0 il programma si chiamava "Previsione Tropo VHF" (TropoVHF).
 
+## 1.7.0 — 03/12/2026
+- Previsioni, probabilità di condotto dai radiosondaggi: un modello statistico (alberi di decisione) addestrato su 13 297 radiosondaggi di 22 stazioni del Mediterraneo confrontati con il GFS d'archivio stima, in ogni punto, la probabilità di un condotto nei primi 500 m, al suolo e sopraelevato. Guarda temperatura e umidità al suolo, inversione e salto di umidità fino al primo livello del modello, differenza fra aria e superficie, vento e ora. Riconosce i condotti delle radiosonde molto meglio del solo gradiente del GFS (AUC 0,78 contro 0,58; 0,83 per i condotti sopraelevati), anche dove non ci sono radiosonde. Nuova riga «Probabilità di condotto» nel risultato di tratta (manuale § 9 sexies).
+- La probabilità può entrare anche nel guadagno: fino a +4 dB sopra la frequenza climatologica (34%), fino a −2 dB sotto, quando il profilo non risolve un condotto per la banda. La casella «Probabilità di condotto nel guadagno (prova)» è spenta di base perché sui collegamenti di validazione di aprile 2022 non ha migliorato la previsione.
+- La mappa si ridisegna quando si accende o si spegne il meteo approfondito (prima restavano i valori già calcolati).
+
 ## 1.6.0 — 01/12/2026
 - Previsioni, meteo approfondito (casella nei Dettagli, accesa di base): nel calcolo di tratta i bassi strati vengono dai modelli a maglia fine (AROME HD 1,3 km, ICON-2I 2,2 km, ICON-EU 7 km, da Open-Meteo) e, per l'ora attuale, dal METAR dell'aeroporto più vicino agli estremi. Il programma vede l'aria fredda al suolo intorno alle antenne (inversione da irraggiamento: +1 dB con super-rifrazione, +3 dB con condotto al suolo, al massimo +4) e lo scarto fra aria e mare lungo la tratta. Nuova riga «Meteo locale» nel risultato (manuale § 9 quinquies).
 - Mare più caldo dell'aria: la penalità aria-mare vale ora solo per i condotti vicini all'acqua. Uno strato in quota (base oltre 150 m dal suolo) non perde dB, sulla mappa e nella tratta; il risultato dice in chiaro che sul mare l'aria si rimescola e che conta solo lo strato in quota.
