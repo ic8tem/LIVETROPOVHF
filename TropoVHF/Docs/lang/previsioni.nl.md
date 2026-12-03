@@ -25,7 +25,7 @@ Het is het principe dat de punt-punt berekening leidt: elke route wordt berekend
 - Details om te tonen (rechter paneel van de kaart): drie niveaus, Essentieel, Normaal en Complete, zet een groep van dozen; elke doos kan dan met de hand veranderen. De dozen zijn in drie groepen:
   - Op de kaart: isolinee del Gain, ook 3 De kleuren blijven altijd.
   - Bij de berekening van het signaal: alle lijnen van de berekening, vlak aardprofiel, rekenlogboek en gedetailleerd bestandslogboek.
-  - Correcties en levende gegevens: weerscorrecties (Misme, daling), lucht-zee contrast, diep weer (ICON/AROME, METAR), media met vlekken (corridoi), APRS 2 m sprongen en LoRa, voorbij de berg zonder verliezen (paragrafen 4 bis, 9 bis, 9 quater, 9 kwinquies en 10 bis).
+  - Correcties en levende gegevens: weerscorrecties (Misme, daling), lucht-zee contrast, diepte weer (ICON/AROME, METAR), waarschijnlijkheid van leiding in winst (prova), media met vlekken (corridoi), APRS 2 m sprongen en LoRa, voorbij de berg zonder verliezen (paragrafen 4 bis, 9 bis, 9 quater, 9 kwinquies, 9 sexies en 10 bis).
   - Essentieel houdt alleen isolinees, weer en media correcties met vlekken; Normal voegt isobare, inversie, weerstekens, direct uitzicht, platte aarde, lucht-zee en APRS; Complete zet het aan. Het niveau verandert alleen wat je ziet en welke correcties er worden ingevoerd: de berekeningen blijven hetzelfde.
 - Bron van gegevens en historisch geval: van waar de profielen komen en op welke dag je kijkt (paragrafen 3 bis en 3 ter).
 - Mijn station en de bijbehorende: locator, antennes, stroom, kabels, lawaai (paragrafen 7 en 12).
@@ -330,6 +330,40 @@ Ik hecht me aan een laag op hoogte (kritische hoek). Een verhoogde laag brengt a
 Met een tekort van 20 M komt het signaal binnen als de antenne zich binnen ongeveer 170 m van de basis van de laag bevindt. De berekening maakt gebruik van Δmax in twee punten: in de leiding op de gehele sectie (§ 10) telt de koppeling alleen de onthechting boven Δmax (3 dB + 1 dB elke 10 m meer); in de partiële leiding bedraagt de factor op de stations 0,3 + 0,7·√(fT·fR), met f = e^(((distacco − Δmax)/200 m). Als geen van de twee antennes op de laag komt, geeft het resultaat het aan: zwakke koppeling, onwaarschijnlijke opening tenzij de laag naar de kust of met een antenne op hoogte daalt (zie "bergweg," § 10 bis).
 
 De "lokale methode" lijn van het resultaat toont de gebruikte modellen, de METAR, de omkering naar de twee uitersten, de teruggooi lucht-zee en de haak. De doos kan worden uitgeschakeld om terug te keren naar de berekening van 1.5.
+
+## 9 sexies. Waarschijnlijkheid van radiooverstroming (vanaf 1.7.0)
+
+De GFS heeft weinig niveaus dicht bij de grond (2 m, dan 1000, 975, 950, 925 hPa): een 30 Vergeleken met een jaar radiogolf met het archief GFS, is gebleken dat de GFS brekingsgradiënt tussen de grond en 100 m alleen al de pijpleidingen net beter herkent dan het geval (AUC 0,58). Veel beter maken ze andere maten die de GFS goed geeft.
+
+Opleidingsgegevens. 13 297 radiogolven (00 en 12 UTC) van 22 stations van de Middellandse Zee (IGRA v2 archief van NOAA, december 2021 Voor elke enquête wordt een leiding gezocht in de eerste 500 m (dN/dh ≤ −157 N/km tussen twee niveaus): er is in 34% van de gevallen, op de grond (basis onder 50 m) in 23%, verhoogd in 11%. De GFS van hetzelfde punt en van dezelfde tijd komt van Open-Meteo, met dezelfde variabelen die het programma downloadt.
+
+Variabele. Het model ziet er als volgt uit: de hellingen van N in 0 De meest nuttige zijn de vochtigheidssprong, de temperatuur op 2 m, de warmere of koudere lucht van het oppervlak en het omgekeerde.
+
+Model. Een set van 200 ondiepe beslissing bomen (gradient stimuleren) voor elk van de drie gevallen: uitgevoerd, op de grond, verhoogd. Bomen worden in het programma geschreven als tabellen (geen externe bibliotheek, het werkt ook op Windows 7). Controle van de helft van de maanden die nog niet zijn getraind:
+
+| Methode | AUC | CSI Beste |
+| --- | --- | --- |
+| alleen GFS 0 |  0,58  |  0,34  |
+| radiogolf model, uitgevoerd |  0,78  |  0,45  |
+| model, alleen grondkanalen |  0,73  |  —  |
+| model, alleen verhoogde kanalen |  0,83  |  —  |
+
+Het verlaten van een heel station op een moment (het geval van een plaats zonder radiosons) de AUC blijft tussen 0,68 en 0,89 bijna overal: eilanden en kusten 0,68 Het werkt niet in het binnenland van Anatolië (Smirne, Isparta, 0.5): buiten het mediterrane kustklimaat moet de waarde met voorzichtigheid worden genomen. Een model getraind op ERA5 in plaats van radiopieken was erger (AUC 0,67) en wordt niet gebruikt.
+
+Gebruik bij berekening. De waarschijnlijkheid wordt berekend op elk punt van het raster en langs de route. De "Conduit waarschijnlijkheid" lijn van het resultaat toont het gemiddelde langs de route, op de grond en boven, en de klimatologische frequentie (34%).
+
+Met de waarschijnlijkheid van conduit in gain (proberen)
+
+| Waarschijnlijkheid | Correctie |
+| --- | --- |
+| boven 34% | van 0 tot +4 dB (100% → +4 dB) |
+| minder dan 34% | van 0 tot −2 dB (0% → −2 dB) |
+
+Zonder leiding opgelost blijft de winst echter onder het dak van geel (16 dB).
+
+Omdat de doos is uitgeschakeld. Op de decoderingen FT8 van april 2022 (§ 14) worden de openingsdagen noch de waarschijnlijkheid, noch de correctie gescheiden van die van vergelijking. De gemiddelde waarschijnlijkheid langs de ontvangen routes was lager bij openingsdagen dan twee weken later: AUC 0,38 voor elk kanaal, 0,36 voor het bovenstaande. Toegevoegd aan de winst, wordt de scheiding verlaagd van 0,53 naar 0,50 Het model herkent de kanalen gemeten door radiosons, bijna altijd laag en vaak boven de grond, niet openingen op 144 MHz op honderden kilometers zee. Eind december 2021 moet de zaak nog worden getest. Tot dan zijn de gegevens slechts een informatie.
+
+De studie en het script dat bomen genereert zijn in tools/netwerken (studie. py).
 
 ## 10. Geleverd op de hele route
 

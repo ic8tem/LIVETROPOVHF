@@ -25,7 +25,7 @@ Jest to zasada, która kieruje obliczeniem punktu punktowego: każda trasa jest 
 - Szczegóły do pokazania (prawy panel mapy): trzy poziomy, Podstawowe, Normalne i Kompletne, włączyć grupę pól; każde pole może następnie zmienić ręcznie. Pudełka są w trzech grupach:
   - Na mapie: izolacja del Gain, także 3- 7 dB (tracking), izobare, inwersja termiczna, znaki pogodowe S ↓ ↑, przyrost / ucisk korelacji, strefa bezpośredniego widzenia (ust. 4, 5, 7 i 9 bis). Kolory zawsze zostają.
   - Przy obliczaniu sygnału: wszystkie linie obliczeń, płaski profil Ziemi, dziennik obliczeń i szczegółowy dziennik plików.
-  - Korekty i dane na żywo: korekty pogody (Misme, subsidence), kontrast powietrzno-morski, pogoda in- głęboka (ICON / AROME, METAR), media z plamami (corridoi), APRS 2 m skoki i LoRa, poza górami bez strat (pkt 4 bis, 9 bis, 9 quater, 9 quinquies i 10 bis).
+  - Korekty i dane na żywo: korekty pogodowe (Misme, subsidence), kontrast powietrzno-morski, in- głęboka pogoda (ICON / AROME, METAR), prawdopodobieństwo przejścia w zysk (prova), media z plamami (corridoi), APRS 2 m skoki i LoRa, poza górą bez strat (pkt 4 bis, 9 bis, 9 quater, 9 quinquies, 9 sexies i 10 bis).
   - Niezbędny posiada tylko izolatki, korekcje pogody i mediów z plamami; Normal dodaje izobare, inwersja, znaki pogodowe, bezpośredni widok, płaska ziemia, morze i APRS; Kompletne włącza go. Poziom zmienia tylko to, co widzisz i co korekty wprowadzić: obliczenia pozostają takie same.
 - Źródło danych i przypadek historyczny: skąd pochodzą profile i którego dnia szukasz (paragrafy 3 bis i 3 ter).
 - Moja stacja i jej odpowiednik: lokalizator, anteny, zasilanie, kable, hałas (pkt 7 i 12).
@@ -330,6 +330,40 @@ Przyłączam się do warstwy na wysokości (kąt krytyczny). Uniesiona warstwa p
 Przy deficycie 20 M sygnał wchodzi, jeśli antena znajduje się w odległości około 170 m od podstawy warstwy. Obliczenie wykorzystuje Δmax w dwóch punktach: w przewodzie na całej sekcji (§ 10) sprzęg liczy tylko odłączenie powyżej Δmax (3 dB + 1 dB każdy o 10 m więcej); w przewodzie częściowym współczynnik na stacjach wynosi 0.3 + 0.7 · √ (fT · fR), z f = e ^ (− (distat- Δmax) / 200 m). Jeżeli żadna z dwóch anten nie dotrze do warstwy, wynik sygnalizuje: słabe sprzężenie, nieprawdopodobne otwarcie, chyba że warstwa zejdzie w kierunku wybrzeża lub z anteną na wysokości (zob. "droga górska", § 10 bis).
 
 Linia "metody lokalnej" wyniku pokazuje używane modele, METAR, odwrócenie do dwóch skrajności, odrzut powietrza i hak. Pole można wyłączyć, aby powrócić do obliczenia 1,5.
+
+## 9 seksów. Prawdopodobieństwo powodzi radiowych (z 1.7.0)
+
+GFS ma kilka poziomów blisko ziemi (2 m, następnie 1000, 975, 950, 925 hPa): przewód 30- 100 m często spada między dwoma poziomami i profil go nie rozwiązuje. W porównaniu do roku fali radiowej z archiwum GFS, stwierdzono, że gradient refrakcji GFS między podłożem a 100 m rozpoznaje rurociągi lepiej niż w przypadku (AUC 0,58). Znacznie lepiej robią inne rozmiary, które GFS daje dobre.
+
+Dane treningowe. 13 297 fale radiowe (00 i 12 UTC) z 22 stacji Morza Śródziemnego (archiwum IGRA v2 NOAA, grudzień 2021 - listopad 2022): Praktyka morska, Trapani, Decimomannu, Grottaglie, Udine, San Pietro Capofiume, Cuneo, Ajaccio, Nîmes, Madryt, Murcia, Palma de Mallorca, Zadar, Ateny, Saloniki, Heraklion, Cypr, Smyrna, Isparta, Algiers, Tunis, Marsa Matruh. W przypadku każdego badania w pierwszych 500 m (dN / dh ≤ -157 N / km pomiędzy dwoma poziomami) występuje kanał: w 34% przypadków na ziemi (podstawa poniżej 50 m) w 23%, podniesiony w 11%. GFS tego samego punktu i tego samego czasu pochodzi z Open- Meteo, z tymi samymi zmiennymi, które program pobiera.
+
+Zmienna. Model wygląda następująco: gradienty N w 0- 100, 100- 300 i 300- 500 m (wyliczone od podłoża jak w pozostałej części programu); temperatura i wilgotność na 2 m; wiatr na 10 m; różnica między powietrzem na 2 m a powierzchnią (na morzu SST); odwrót i skok wilgotności między 2 m a pierwszym poziomem nad ziemią między 975, 950 i 925 hPa, a wysokością tego poziomu; Najbardziej przydatne są skok wilgotności, temperatura 2 m, cieplejsze lub chłodniejsze powietrze powierzchni i wsteczne.
+
+Model. Zestaw 200 płytkich drzew decyzyjnych (zwiększenie gradientu) dla każdego z trzech przypadków: przeprowadzone, na ziemi, podniesione. Drzewa są zapisywane w programie jako tabele (brak zewnętrznej biblioteki, działa również na Windows 7). Sprawdź, co z połową pozostałych miesięcy szkolenia:
+
+| Metoda | AUC | CSI Best |
+| --- | --- | --- |
+| tylko gradient GFS 0- 100 m (jak wcześniej) |  0,58  |  0,34  |
+| model fal radiowych, prowadzone |  0,78  |  0,45  |
+| model, tylko kanały naziemne |  0,73  |  —  |
+| model, tylko kanały podwyższone |  0,83  |  —  |
+
+Pomijając cały dworzec na raz (w przypadku miejsca bez radiosonów), AUC pozostaje między 0,68 a 0,89 prawie wszędzie: wyspy i wybrzeże 0,68- 0,75 (Ajaccio, Cypr, Heraklion, Palma), Włochy i Adriatyku 0,79- 0,85. Nie działa we wnętrzu Anatolii (Smirne, Isparta, 0.5): poza przybrzeżnym klimatem śródziemnomorskim wartość ta powinna być uważna. Model przeszkolony na ERA5 zamiast przebiegów radiowych był gorszy (AUC 0,67) i nie jest stosowany.
+
+Użyj w obliczeniach. Prawdopodobieństwo oblicza się w każdym punkcie sieci i wzdłuż trasy. Linia "Prawdopodobieństwo połączenia" wyniku pokazuje średnią na trasie, na ziemi i powyżej, oraz częstotliwość klimatologiczną (34%).
+
+Z "Prawdopodobieństwo przewód w zysk (spróbować)" w Szczegóły prawdopodobieństwo wchodzi również w zysk, tylko wtedy, gdy profil GFS nie ma jeszcze pełny lub miękki kanał, który zatrzymuje pasmo:
+
+| Prawdopodobieństwo | Korekta |
+| --- | --- |
+| powyżej 34% | od 0 do + 4 dB (100% → + 4 dB) |
+| poniżej 34% | od 0 do - 2 dB (0% → - 2 dB) |
+
+Bez rozwiązania przewodu zysk pozostaje jednak pod dachem żółtego (16 dB).
+
+Bo pudełko jest wyłączone. W odniesieniu do rozkładu FT8 z kwietnia 2022 r. (§ 14) ani samo prawdopodobieństwo, ani korekta nie oddzielają dni otwarcia od dni porównania. Średnie prawdopodobieństwo na wszystkich otrzymanych trasach było niższe w dniach otwarcia niż dwa tygodnie później: AUC 0,38 dla każdego kanału, 0,36 dla powyższych. Dodając do przyrostu, oddzielenie jest obniżane z 0,53 do 0,50- 0,52 we wszystkich badanych wariantach (+ 4 / -2 dB, + 6 / -3 dB, tylko dodatkowe, tylko podwyższone). Model rozpoznaje kanały mierzone przez radiosony, prawie zawsze niskie i często nad ziemią, a nie otwory przy 144 MHz na setki kilometrów morza. Należy przeprowadzić badanie sprawy pod koniec grudnia 2021 r. Do tego czasu dane są tylko informacją.
+
+Badanie i skrypt generujący drzewa są w narzędziach / sieciach (study. py).
 
 ## 10. Przeprowadzona na całej trasie
 

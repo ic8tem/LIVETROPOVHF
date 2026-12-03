@@ -25,7 +25,7 @@ Je to princip, který řídí výpočet bodu: každá trasa je vypočtena na sv�
 - Podrobnosti pro zobrazení (pravý obrázek mapy): tři úrovně, Essential, Normal a Complete, zapněte skupinu krabic; každý box se pak může ručně změnit. Krabice jsou ve třech skupinách:
   - Na mapě: isolinee del Gain, také 3-7 dB (odtahování), isobare, tepelná inverze, povětrnostní známky S ↓ ↑, korelace zisk / tlak, zóna přímého pohledu (odstavce 4, 5, 7 a 9 bis). Barvy vždycky zůstanou.
   - Při výpočtu signálu: všechny řádky výpočtu, plochý zemský profil, záznam výpočtu a podrobný záznam souboru.
-  - Opravy a živé údaje: opravy počasí (Misme, subsidence), kontrast vzduchu-moře, hloubkové počasí (ICON / AROME, METAR), média s místy (corridoi), 2 m APRS skoky a LoRa, za horou bez ztrát (odstavce 4 bis, 9 bis, 9 kvater, 9 quinquies a 10 bis).
+  - Opravy a živá data: opravy počasí (Misme, subsidence), kontrast vzduchu-moře, hloubkové počasí (ICON / AROME, METAR), pravděpodobnost spojení v zisku (prova), média s místy (corridoi), APRS 2 m skoky a LoRa, za horou bez ztrát (odstavce 4 bis, 9 bis, 9 kvater, 9 quinquies, 9 pohlaví a 10 bis).
   - Základní drží pouze izolanty, počasí a opravy médií s místy; Normal dodává isobare, inverze, povětrnostní značky, přímý pohled, ploché země, air- sea a APRS; Kompletní zapne. Úroveň mění pouze to, co vidíte a co opravy zadávat: výpočty zůstávají stejné.
 - Zdroj dat a historické případy: odkud pocházejí profily a který den hledáte (odstavce 3 a 3 ter).
 - Moje stanice a korespondent: lokátor, antény, napájení, kabely, hluk (odstavce 7 a 12).
@@ -330,6 +330,40 @@ Připojuji se k vrstvě ve výšce (kritický úhel). Zvýšená vrstva přiná�
 S deficitem 20 M vstupuje signál, pokud je anténa v rozmezí přibližně 170 m od spodní části vrstvy. Výpočet používá Δmax ve dvou bodech: v potrubí na celém úseku (§ 10) se spojení počítá pouze po Δmax (3 dB + 1 dB na každých 10 m); v dílčím potrubí je faktor na stanicích 0,3 + 0,7 · (fT · fR), s f = e ^ (− (distacco − Δmax) / 200 m). Pokud žádná z těchto dvou antén nedorazí k vrstvě, výsledek ji signalizuje: slabé spojení, nepravděpodobné otevření, pokud vrstva nespadne směrem k pobřeží nebo s anténou ve výšce (viz "horská cesta", § 10 bis).
 
 "Lokální metoda" výsledku ukazuje použité modely, METAR, zvrat k oběma extrémům, výmět air- sea a spojení. Rámeček lze vypnout, aby se vrátil k výpočtu 1,5.
+
+## 9 pohlaví. Pravděpodobnost radiových záplav (od 1.7.0)
+
+GFS má jen málo úrovní v blízkosti země (2 m, pak 1000, 975, 950, 925 hPa): 30-100 m potrubí často spadá mezi dvě úrovně a profil to neřeší. Ve srovnání s rokem radiové vlny s archivem GFS je zřejmé, že gradient reaktivity GFS mezi zemí a 100 m sám rozpoznává potrubí jen lépe než případ (AUC 0,58). Mnohem lepší, že dělat jiné velikosti, které GFS dává dobré.
+
+13 297 radiových vln (00 a 12 UTC) z 22 stanic Středozemního moře (archiv IGRA v2 NOAA, prosinec 2021 - listopad 2022): Practice of Sea, Trapani, Decimannu, Grottaglie, Udine, San Pietro Capofiume, Cuneo, Ajaccio, Nîmes, Madrid, Murcia, Palma de Mallorca, Zadar, Athens, Thessaloniki, Heraklion, Cyprus, Isparta, Algiers, Tunis, Marsa Matruh. Pro každý průzkum se hledá vedení v prvních 500 m (dN / dh ≤ − 157 N / km mezi dvěma úrovněmi): v zemi je 34% případů (základna pod 50 m) ve 23%, zvýšené v 11%. GFS stejného bodu a stejné doby pochází z Open- Meteo, se stejnými proměnnými, které program stahuje.
+
+Proměnná. Model vypadá: sklony N v 0-100, 100-300 a 300-500 m (citace vypočtená ze země jako ve zbytku programu); teplota a vlhkost ve 2 m; vítr ve vzdálenosti 10 m; rozdíl mezi vzduchem ve vzdálenosti 2 m a povrchem (na moři SST); inverze a skok vlhkosti mezi 2 m a první úrovní nad zemí mezi 975, 950 a 925 hPa a nadmořská výška této úrovně; Nejužitečnější je skok vlhkosti, teplota 2 m, teplejší nebo chladnější vzduch na povrchu a naopak.
+
+Model. Sada 200 mělkých rozhodovacích stromů (zvyšování gradientu) pro každý ze tří případů: prováděl jakékoli, na zemi, zvýšené. Stromy jsou zapsány v programu jako tabulky (žádná externí knihovna, funguje také na Windows 7). Zkontrolujte, zda polovina měsíců, které zbývají mimo výcvik:
+
+| Metoda | AUC | CSI Best |
+| --- | --- | --- |
+| pouze gradient GFS 0-100 m (jako dříve) |  0,58  |  0,34  |
+| model radiové vlny, prováděný |  0,78  |  0,45  |
+| model, pouze pozemní kanály |  0,73  |  —  |
+| model, pouze zvýšené kanály |  0,83  |  —  |
+
+Vynechání celé stanice v době (případ místa bez radiosond) AUC zůstává mezi 0,68 a 0,89 téměř všude: ostrovy a pobřeží 0,68-0,75 (Ajaccio, Kypr, Heraklion, Palma), Itálie a Jadran 0,79-0,85. Nefunguje v interiéru Anatolie (Smirne, Isparta, 0.5): mimo pobřežní středomořské klima by se hodnota měla brát s opatrností. Model vyškolený na ERA5 místo radiové vlny byl horší (AUC 0,67) a není používán.
+
+Používejte při výpočtu. Pravděpodobnost se počítá v každém bodě mřížky a podél trasy. Přímka "Konduit pravděpodobnost" výsledku ukazuje průměr na trase, na zemi a výše, a klimatologické frekvence (34%).
+
+S "Pravděpodobnost vedení v zisku (zkuste)" v detailech pravděpodobnost vstupuje do zisku, pouze pokud profil GFS nemá již plný nebo měkký kanál, který zachytí pásmo:
+
+| Pravděpodobnost | Oprava |
+| --- | --- |
+| nad 34% | od 0 do + 4 dB (100% → + 4 dB) |
+| méně než 34% | od 0 do − 2 dB (0% → − 2 dB) |
+
+Bez potrubí řešen zisk zůstává však pod střechou žluté (16 dB).
+
+Protože krabice je vypnutá. Na dekódování FT8 z dubna 2022 (§ 14) ani samotná pravděpodobnost, ani oprava neoddělují otevírací dny od srovnávacích dnů. Průměrná pravděpodobnost na přijatých trasách byla nižší v den otevření než o dva týdny později: AUC 0,38 pro každý kanál, 0, 36 pro výše uvedené. Kromě zisku se oddělení snižuje z 0,53 na 0,50-0,52 ve všech zkoušených variantách (+ 4 / − 2 dB, + 6 / − 3 dB, pouze extra, pouze zvýšené). Model rozpoznává kanály měřené radiozony, téměř vždy nízko a často nad zemí, nikoli otvory na 144 MHz na stovkách kilometrů moře. Zkouška případu na konci prosince 2021 je třeba provést. Do té doby jsou data pouze informace.
+
+Studie a skript, který generuje stromy jsou v nástrojích / sítích (study. py).
 
 ## 10. Vedení na celé trase
 

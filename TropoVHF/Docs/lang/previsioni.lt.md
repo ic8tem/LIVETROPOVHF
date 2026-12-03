@@ -25,7 +25,7 @@ Tai principas, kuriuo vadovaujamasi apskaičiuojant taškus: kiekvienas maršrut
 - Informacija, kurią reikia parodyti (dešinis žemėlapio vaizdas): trys lygiai, esminis, normalus ir pilnas, įjunkite dėžių grupę; kiekvienas langelis gali pasikeisti ranka. Langeliai susideda iš trijų grupių:
   - Žemėlapyje: izolee del Gain, taip pat 3- 7 dB (traukos), izobare, terminė inversija, meteorologiniai ženklai S ↓ ↑, koreliacijos padidėjimas / presavimas, tiesioginio matymo zona (4, 5, 7 ir 9 bis dalys). Spalvos visada išlieka.
   - Skaičiuojant signalą: visos apskaičiavimo eilutės, plokščias Žemės profilis, skaičiavimo žurnalas ir detalus failų žurnalas.
-  - Pataisymai ir gyvieji duomenys: oro pataisymai (Misme, subsidence), oro ir jūros kontrastas, prastas oras (ICON / AROME, METAR), terpė su dėmėmis (corridoi), APRS 2 m šuoliai ir LORa, už kalno be nuostolių (4 bis, 9 bis, 9 quater, 9 quinquies ir 10 bis dalys).
+  - Korekcijos ir gyvieji duomenys: meteorologiniai pataisymai (Misme, subsidence), oro ir jūros kontrastas, prastas oras (ICON / AROME, METAR), užkardos tikimybė (prova), terpė su dėmėmis (corridoi), APRS 2 m šuoliai ir LoRa, už kalno be nuostolių (4 bis, 9 bis, 9 quater, 9 kvinquies, 9 sex ir 10 bis).
   - Esminiai turi tik izoliatai, oras ir medija pataisymai su dėmėmis; Normalus prideda izobare, inversija, oro ženklai, tiesioginis vaizdas, plokščia žemė, oro jūra ir APRS; Užbaigti apverčia jį. Lygis keičia tik tai, ką matote ir ką įveda pataisymai: skaičiavimai lieka tokie patys.
 - Duomenų šaltinis ir istorinis atvejis: iš kur profiliai ateina ir kurią dieną jums atrodo (3 bis ir 3 ter dalys).
 - Mano stotis ir korespondentas: lokatorius, antenos, galia, kabeliai, triukšmas (7 ir 12 dalys).
@@ -330,6 +330,40 @@ Aš prie aukšto (kritinis kampas) sluoksnis. Aukštas sluoksnis atneša tik sig
 20 M trūkumu laikomas signalas, jeigu antena yra maždaug 170 m atstumu nuo sluoksnio pagrindo. Skaičiavimas atliekamas dviem taškais Δmax: visos sekcijos sankaboje (§ 10) sankaba įskaičiuojama tik už Δmax (po 3 dB + 1 dB kiekvienam 10 m daugiau); dalinėje sankaboje stočių faktorius yra 0,3 + 0,7 · Ω (fT · fR), su f = e ^ (− (distrong- Δmax) / 200 m). Jei nė viena iš dviejų antenų nepatenka į sluoksnį, rezultatas rodo jį: silpnas sujungimas, neįmanomas atsidarymas, nebent sluoksnis nusileidžia į pakrantę arba su antena aukštyje (žr. "kalnų kelias", § 10 bis).
 
 Rezultato "vietinis metodas" rodo naudojamus modelius, METAR, dviejų kraštutinumų atkūrimą, pašalinimą iš jūros ir sujungimą. Dėžutė gali būti išjungta, kad grįžtų prie 1.5 skaičiavimo.
+
+## 9 sex. Radijo užtvindymo tikimybė (nuo 1.7.0)
+
+GFS turi kelis lygius netoli žemės (2 m, tada 1000, 975, 950, 925 hPa): 30-100 m konduit dažnai patenka tarp dviejų lygių ir profilis nėra išspręsti. Lyginant su radijo bangos metais su GFS archyvu matyti, kad GFS reaktyvumo gradientas tarp žemės ir vien 100 m atpažįsta vamzdynus tik geriau nei atveju (AUC 0,58). Daug geriau jie padaryti kitų dydžių, kad GFS suteikia geras.
+
+Mokymo duomenys. 13 297 radijo bangos (00 ir 12 UTC) iš 22 stočių Viduržemio jūros (IGRA v2 archyvo NOAA, gruodis 2021 - lapkritis 2022): praktika jūros, Trapani, Decimomannu, Grottaglie, Udine, San Pietro Capofiume, Cuneo, Ajaccio, Nîmes, Madridas, Murcia, Palma de Mallorca, Zadar, Atėnai, Salonikai, Heraklion, Kipras, Isparta, Algiers, Tunis, Marsa Matruh. Kiekvieno tyrimo metu per pirmuosius 500 m (dN / dh ≤ − 157 N / km tarp dviejų lygių) ieškoma kondueto: 34% atvejų - ant žemės (pagrindas mažesnis nei 50 m) - 23%, 11% didesnė. To paties taško ir tuo pačiu metu GFS ateina iš Open- Meteo, su tais pačiais kintamaisiais, kad programa parsisiunčia.
+
+Kintamasis. Modelis atrodo taip: N nuolydžiai 0- 100, 100- 300 ir 300- 500 m (citata apskaičiuojama nuo žemės kaip likusios programos); temperatūra ir drėgmė 2 m; vėjas 10 m; skirtumas tarp oro 2 m atstumu nuo paviršiaus (ant jūros SST); inversija ir drėgmės šuolis tarp 2 m ir pirmojo lygio virš žemės 975, 950 ir 925 hPa, ir to lygio aukštis; Naudingiausia yra drėgmės šuolis, temperatūra 2 m, šiltesnis arba šaltesnis oras paviršiaus ir reverso.
+
+Modelis. 200 seklaus apsisprendimo medžių rinkinys (gradiento didinimas) kiekvienu iš trijų atvejų: atliktas bet, ant žemės, iškeltas. Medžiai yra parašyta programoje kaip lentelės (nėra išorinės bibliotekos, ji taip pat veikia Windows 7). Pasitikrinkite pusę mėnesių, praleistų baigus mokymą:
+
+| Metodas | AUC | CSI Best |
+| --- | --- | --- |
+| Tik gradientas GFS 0-100 m (kaip anksčiau) |  0,58  |  0,34  |
+| radijo bangų modelis, vykdomas bet |  0,78  |  0,45  |
+| modelis, tik žemės ortakiai |  0,73  |  —  |
+| modelis, tik aukštos ortakiai |  0,83  |  —  |
+
+Išeinant iš visos stoties vienu metu (vietos be radiozondų atveju) AUC lieka 0,68-0,89 beveik visur: salos ir pakrantės 0,68- 0,75 (Ajačo, Kipras, Heraklionas, Palma), Italija ir Adrijos jūros 0,79- 0,85. Ji neveikia Anatolijos interjere (Smirne, Isparta, 0.5): už Viduržemio jūros pakrantės klimato ribų vertę reikėtų vertinti atsargiai. Modelis, išmokytas naudoti ERA5, o ne radijo bangomis, buvo blogesnis (AUC 0,67) ir nėra naudojamas.
+
+Naudojimas apskaičiuojant. Tikimybė apskaičiuojama kiekviename tinklelio taške ir visame maršrute. Rezultato "konduito tikimybė" linija rodo maršruto, ant žemės ir virš jos vidurkį ir klimatologinį dažnį (34%).
+
+Su "Tikimybė konduit pelnas (pabandyti)" Detalės tikimybė taip pat patenka į pelną, tik tada, kai GFS profilis dar neturi visą arba minkštas ortakio, kuris spėja juostą:
+
+| Tikimybė | Korekcija |
+| --- | --- |
+| daugiau kaip 34% | nuo 0 iki + 4 dB (100% → + 4 dB) |
+| mažiau nei 34% | nuo 0 iki − 2 dB (0% → − 2 dB) |
+
+Be konduit išspręsti prieaugis lieka po geltona stogo (16 dB).
+
+Nes dėžutė išjungta. 2022 m. balandžio mėn. dekoduose FT8 (14 pastraipa) nei vien tikimybė, nei korekcija neskiria darbo dienų nuo palyginimo dienų. Vidutinė tikimybė gauti maršrutus buvo mažesnė atidarymo dienomis nei dvi savaitės: AUC 0,38 bet ortakio, 0,36 aukščiau. Be to, visų išbandytų variantų (+ 4 / - 2 dB, + 6 / - 3 dB, tik papildomas, tik didesnis) atstumas sumažėja nuo 0,53 iki 0,50-0,52. Modelis atpažįsta radionuklidais matuojamus ortakius, beveik visada žemus ir dažnai virš žemės, o ne 144 MHz angas šimtuose jūros kilometrų. 2021 m. gruodžio mėn. pabaigoje dar reikia atlikti šio atvejo bandymą. Iki tol duomenys yra tik informacija.
+
+Tyrimas ir scenarijų, kad gamina medžius yra įrankiai / tinklai (studija. py).
 
 ## 10. Visas maršrutas
 
