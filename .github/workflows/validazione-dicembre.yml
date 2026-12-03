@@ -1,0 +1,35 @@
+# Solo la validazione sul caso di fine dicembre 2021 (pochi accessi a Open-Meteo): parte quando cambia
+# tools/validazione-notturna.txt, di notte, lontano dagli altri lavori che consumano il limite orario.
+name: validazione-dicembre
+on:
+  push:
+    branches: [ privato ]
+    paths: [ 'tools/validazione-notturna.txt' ]
+permissions:
+  contents: read
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Compila
+        shell: bash
+        run: dotnet publish TropoVHF/TropoVHF.csproj -c Release -r win-x64 --self-contained true -p:Privato=true -p:DebugType=none -o publish/win-x64 -clp:NoSummary
+      - name: Validazione su collegamenti reali (29/12/2021 – 2/1/2022)
+        shell: pwsh
+        run: |
+          $d = "$env:RUNNER_TEMP\prova"
+          Copy-Item -Recurse publish\win-x64 $d
+          Set-Content "$d\LIVETROPOVHF.ini" "call=IC8TEM`r`nloc=JN70CN`r`nupdates=0`r`nwin_max=1"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $p = Start-Process "$d\LIVETROPOVHF.exe" -ArgumentList "--valida","$d\Tarature\validazione-2021-12-29.txt","$d\validazione.txt" -PassThru
+          if (-not $p.WaitForExit(5400000)) { Stop-Process -Id $p.Id -Force; "tempo scaduto" | Set-Content dist\validazione.txt }
+          if (Test-Path "$d\validazione.txt") { Copy-Item "$d\validazione.txt" dist\validazione.txt }
+          Get-Content dist\validazione.txt

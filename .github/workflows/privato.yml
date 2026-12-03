@@ -6,6 +6,7 @@ name: privato
 on:
   push:
     branches: [ privato ]
+    paths-ignore: [ 'tools/validazione-notturna.txt', '.github/workflows/validazione-dicembre.yml' ]
   workflow_dispatch:
 
 permissions:
