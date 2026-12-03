@@ -17,6 +17,8 @@ STAZ = {  # IGRA v2: id, nome, lat, lon
     "ITM00016144": ("San Pietro Capofiume", 44.65, 11.62), "ITM00016113": ("Cuneo Levaldigi", 44.55, 7.62),
     "ITM00016332": ("Grottaglie", 40.52, 17.40), "ITM00016310": ("Capo Colonna", 39.03, 17.13),
 }
+if os.environ.get("STAZ_EXTRA"):  # stazioni in più da un CSV sid,nome,lat,lon
+    for r in csv.DictReader(open(os.environ["STAZ_EXTRA"])): STAZ[r["sid"]] = (r["nome"], float(r["lat"]), float(r["lon"]))
 def log(*a): print(*a, flush=True)
 def get(url, tries=3, timeout=120):
     err = None
