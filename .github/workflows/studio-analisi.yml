@@ -21,10 +21,24 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: rete-2022-04-b, path: mare, run-id: 46827159163, github-token: '${{ github.token }}' }
       - run: cp mare/luoghi.csv dati/luoghi_mare.csv && pip install -q numpy scikit-learn
+      - name: Stazioni in più del Mediterraneo (luoghi e GFS)
+        run: |
+          python3 -c "
+          import csv
+          w = csv.writer(open('dati/luoghi_staz2.csv', 'w', newline='')); w.writerow(['id', 'tipo', 'lat', 'lon', 'nome'])
+          for r in csv.DictReader(open('tools/rete/stazioni_extra.csv')): w.writerow(['rs_' + r['sid'], 'staz:' + r['sid'], r['lat'], r['lon'], r['nome']])
+          "
+          for m in 2021-12 2022-01 2022-02 2022-03 2022-04 2022-05 2022-06 2022-07 2022-08 2022-09 2022-10 2022-11; do
+            python3 tools/rete/scarica2.py gfs dati/luoghi_staz2.csv $m dati/gfs_${m}_staz2.csv.gz || true
+          done
       - name: Radiosondaggi dell'anno
+        env: { STAZ_EXTRA: tools/rete/stazioni_extra.csv }
         run: python3 tools/rete/scarica2.py igra 2021-12,2022-01,2022-02,2022-03,2022-04,2022-05,2022-06,2022-07,2022-08,2022-09,2022-10,2022-11 dati/igra_anno.csv.gz
       - name: Studio
+        env: { ESPORTA: DuctModel.g.cs }
         run: python3 tools/rete/studio.py dati | tee studio.txt
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: studio-rapporto, path: studio.txt, retention-days: 90 }
+        with: { name: studio-rapporto, path: |
+            studio.txt
+            DuctModel.g.cs*, retention-days: 90 }

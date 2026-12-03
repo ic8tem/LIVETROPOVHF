@@ -97,26 +97,28 @@ for p in sorted(glob.glob(os.path.join(d, "era5*.csv.gz"))):
 print(f"profili ERA5 nei luoghi: {len(E)}")
 
 # ---------- GFS ----------
+# Variabili calcolate esattamente come nel programma (OwnForecast): pressione al suolo, quote dei livelli per via
+# ipsometrica dal suolo con la temperatura media dello strato (niente geopotenziale, che il programma non scarica).
 LEVP = [1000, 975, 950, 925, 850]
+def gfs_features(sp, t2, rh2, levels, tsk, ws):
+    """levels: lista (hPa, T °C, UR %); restituisce le 10 variabili del modello o None"""
+    pts = [(2.0, N(sp, t2, rh2))]; tl = {}
+    for l, tt, rr in levels:
+        if l > sp - 1 or tt is None or rr is None: continue
+        z = 287.05 * ((t2 + tt) / 2 + 273.15) / 9.80665 * math.log(sp / l)
+        if z > 2: pts.append((z, N(l, tt, rr))); tl[l] = (tt, rr, z)
+    pts.sort()
+    b = [x if x is not None else 0.0 for x in grads(pts)]
+    lo = tl.get(975) or tl.get(950) or tl.get(925)
+    return b + [t2, rh2, ws if ws is not None else 0.0, (t2 - tsk) if tsk is not None else 0.0,
+                (lo[0] - t2) if lo else 0.0, (lo[1] - rh2) if lo else 0.0, lo[2] if lo else 0.0]
 G = {}
 for r in rd("gfs*.csv.gz"):
     try:
-        slp, t2, rh2 = f(r["pressure_msl"]), f(r["temperature_2m"]), f(r["relative_humidity_2m"])
-        if None in (slp, t2, rh2): continue
-        el = f(r["elev"]) or 0
-        pts = [(2.0, N(slp, t2, rh2))]; tl = {}
-        for l in LEVP:
-            tt, rr, zz = f(r[f"temperature_{l}hPa"]), f(r[f"relative_humidity_{l}hPa"]), f(r[f"geopotential_height_{l}hPa"])
-            if l > slp - 1 or tt is None or rr is None: continue
-            z = (zz - el) if zz is not None else 287.05 * ((t2 + tt) / 2 + 273.15) / 9.80665 * math.log(slp / l)
-            if z > 2: pts.append((z, N(l, tt, rr))); tl[l] = (tt, rr, z)
-        pts.sort()
-        b = grads(pts)
-        lo = tl.get(975) or tl.get(950) or tl.get(925)
-        tsk, ws = f(r.get("surface_temperature")), f(r.get("wind_speed_10m"))
-        G[(r["id"], r["time"])] = dict(b=b, t2=t2, rh2=rh2, slp=slp, ws=ws if ws is not None else 0.0,
-                                       dts=(t2 - tsk) if tsk is not None else 0.0,
-                                       inv=(lo[0] - t2) if lo else 0.0, drh=(lo[1] - rh2) if lo else 0.0, zlo=lo[2] if lo else 0.0)
+        sp, t2, rh2 = f(r["surface_pressure"]), f(r["temperature_2m"]), f(r["relative_humidity_2m"])
+        if None in (sp, t2, rh2): continue
+        lev = [(l, f(r[f"temperature_{l}hPa"]), f(r[f"relative_humidity_{l}hPa"])) for l in LEVP]
+        G[(r["id"], r["time"])] = gfs_features(sp, t2, rh2, lev, f(r.get("surface_temperature")), f(r.get("wind_speed_10m")))
     except Exception: pass
 print(f"righe GFS: {len(G)}")
 
@@ -172,10 +174,8 @@ try:
 except ImportError:
     print("  scikit-learn mancante"); sys.exit()
 def addh(X, keys): return np.column_stack([X, [int(k[1][11:13]) in (21, 0, 3) for k in keys]])
-def gfeat(g):
-    b = [x if x is not None else 0.0 for x in g["b"]]
-    return b + [g["t2"], g["rh2"], g["slp"], g["ws"], g["dts"], g["inv"], g["drh"], g["zlo"]]
-GN = ["grad0-100", "grad100-300", "grad300-500", "T2", "UR2", "pressione", "vento10", "T2-Tsuolo", "inversione", "salto UR", "quota livello"]
+def gfeat(g): return g
+GN = ["grad0-100", "grad100-300", "grad300-500", "T2", "UR2", "vento10", "T2-Tsuolo", "inversione", "salto UR", "quota livello"]
 def tipo(pid): return places.get(pid, {}).get("tipo", "?").split(":")[0]
 # insiemi: (luogo, ora) con GFS; bersagli RS (stazioni) ed ERA5 (tutti i luoghi)
 rsX, rsY, rsM, rsS, rsH, rsZ = [], [], [], [], [], []
@@ -274,3 +274,58 @@ cnt = defaultdict(lambda: [0, 0])
 for k, e in E.items():
     if k in G and e["g"] is not None: c = cnt[tipo(k[0])]; c[0] += e["g"] <= thr; c[1] += 1
 print("  frequenza dei condotti ERA5 tarati per tipo di luogo: " + ", ".join(f"{k} {a / b:.0%} ({b})" for k, (a, b) in sorted(cnt.items())))
+
+# ---------- 4. esportazione dei modelli finali (tutti i radiosondaggi) ----------
+out = os.environ.get("ESPORTA")
+if out:
+    def trees(m):
+        T = []
+        for it in m._predictors:
+            nd = it[0].nodes
+            T.append([(int(n["feature_idx"]), float(n["num_threshold"]), int(n["left"]), int(n["right"]), bool(n["is_leaf"]),
+                       float(n["value"]), bool(n["missing_go_to_left"])) for n in nd])
+        return float(np.ravel(m._baseline_prediction)[0]), T
+    def raw(base, T, x):
+        s = base
+        for t in T:
+            i = 0
+            while not t[i][4]:
+                fi, th, l, r_, _, _, ml = t[i]
+                v = x[fi]; i = (l if ml else r_) if v != v else (l if v <= th else r_)
+            s += t[i][5]
+        return s
+    mods = {}
+    targets = {"Totale": rsY, "Suolo": rsY & (rsZ < 50), "Sopraelevato": rsY & (rsZ >= 50)}
+    for name, y in targets.items():
+        m = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, max_depth=3, random_state=0).fit(rsX, y)
+        base, T = trees(m)
+        chk = max(abs(1 / (1 + math.exp(-raw(base, T, x))) - p) for x, p in zip(rsX[:300], m.predict_proba(rsX[:300])[:, 1]))
+        print(f"  modello «{name}»: {len(T)} alberi, {sum(len(t) for t in T)} nodi, frequenza {y.mean():.0%}, scarto massimo della copia {chk:.1e}")
+        mods[name] = (base, T, float(y.mean()))
+    L = ["// <auto-generated> da tools/rete/studio.py: non modificare a mano.", "// Modello di probabilità di condotto (0-500 m) da GFS, addestrato su radiosondaggi IGRA del Mediterraneo",
+         f"// ({len(rsY)} sondaggi, {len(set(rsS))} stazioni, dicembre 2021 - novembre 2022). Variabili: " + ", ".join(GN) + ".",
+         "namespace TropoVHF.Forecast;", "", "internal static partial class DuctModel", "{", f"    public const int Features = {len(GN)};"]
+    for name, (base, T, freq) in mods.items():
+        fe, th, le, ri, va, ml = [], [], [], [], [], []; off = []
+        for t in T:
+            off.append(len(fe))
+            for (fi, thr, l, r_, leaf, v, m_) in t:
+                fe.append(-1 if leaf else fi); th.append(thr if not leaf else 0.0); le.append(l); ri.append(r_); va.append(v if leaf else 0.0); ml.append(1 if m_ else 0)
+        def arr(t, xs, fmt): return f"    static readonly {t}[] {name}_{{}} = {{{{ " + ", ".join(fmt(x) for x in xs) + " }};"
+        L.append(f"    const double {name}_Base = {base!r};")
+        L.append(f"    public const double {name}_Clima = {freq!r};")
+        L.append(arr("int", off, str).format("Off"))
+        L.append(arr("sbyte", fe, str).format("F"))
+        L.append(arr("double", th, lambda x: repr(float(x)).replace("inf", "double.PositiveInfinity").replace("nan", "double.NaN")).format("T"))
+        L.append(arr("short", le, str).format("L"))
+        L.append(arr("short", ri, str).format("R"))
+        L.append(arr("double", va, lambda x: repr(float(x))).format("V"))
+        L.append(arr("byte", ml, str).format("M"))
+        L.append(f"    public static double {name}(double[] x) => Eval({name}_Base, {name}_Off, {name}_F, {name}_T, {name}_L, {name}_R, {name}_V, {name}_M, x);")
+    L.append("}")
+    open(out, "w").write("\n".join(L) + "\n")
+    # casi di prova per il controllo in C#
+    with open(out + ".test.csv", "w") as tf:
+        for x in rsX[:50]:
+            tf.write(",".join(repr(float(v)) for v in x) + "," + ",".join(repr(1 / (1 + math.exp(-raw(b, T, x)))) for (b, T, _) in mods.values()) + "\n")
+    print("  esportato", out)
