@@ -101,7 +101,16 @@ elif cmd == "igra":
         iw = csv.writer(igf); iw.writerow(["station", "time", "lvl", "p_hPa", "z_m", "t_C", "rh", "dpd_C"])
         for sid, (nome, _, _) in STAZ.items():
             try:
-                z = zipfile.ZipFile(io.BytesIO(get(f"https://www.ncei.noaa.gov/data/integrated-global-radiosonde-archive/access/data-por/{sid}-data.txt.zip", timeout=600)))
+                raw, err = None, None
+                for k in range(6):  # due indirizzi dello stesso archivio NCEI; il server risponde a volte 503
+                    for base in ("https://www.ncei.noaa.gov/data/integrated-global-radiosonde-archive/access/data-por/",
+                                 "https://www.ncei.noaa.gov/pub/data/igra/data/data-por/"):
+                        try: raw = get(base + f"{sid}-data.txt.zip", tries=1, timeout=600); break
+                        except Exception as e: err = e; log("IGRA nuovo tentativo", sid, base.split("/")[3], e)
+                    if raw: break
+                    time.sleep(30 * (k + 1) + random.random() * 20)
+                if raw is None: raise err
+                z = zipfile.ZipFile(io.BytesIO(raw))
                 cur = None; n = 0
                 for line in z.read(z.namelist()[0]).decode("ascii", "replace").splitlines():
                     if line.startswith("#"):
