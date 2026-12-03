@@ -105,8 +105,8 @@ public sealed class ProfileResult
         get
         {
             if (!Refractivity.UseDuctStat || double.IsNaN(PDuct)) return 0;
-            double c = DuctModel.Totale_Clima;
-            return PDuct >= c ? Refractivity.DuctStatMaxDb * (PDuct - c) / (1 - c) : -Refractivity.DuctStatMinDb * (c - PDuct) / c;
+            double p = Refractivity.DuctStatElev ? PDuctElev : PDuct, c = Refractivity.DuctStatElev ? DuctModel.Sopraelevato_Clima : DuctModel.Totale_Clima;
+            return p >= c ? Refractivity.DuctStatMaxDb * (p - c) / (1 - c) : -Refractivity.DuctStatMinDb * (c - p) / c;
         }
     }
     public double SunElev = double.NaN;    // altezza del sole (°)
@@ -240,6 +240,8 @@ public static class Refractivity
     /// <summary>1.7.0: probabilità di condotto dal modello statistico sui radiosondaggi del Mediterraneo (§ 9 sexies).</summary>
     public static bool UseDuctStat = true;
     public static double DuctStatMaxDb = 4, DuctStatMinDb = 2;
+    /// <summary>La correzione usa la probabilità di condotto sopraelevato (base da 50 m) invece di quella di un condotto qualsiasi.</summary>
+    public static bool DuctStatElev = false;
     /// <summary>1.6.0: uno strato con la base oltre questa altezza dal suolo è «in quota»: il rimescolamento sul mare non lo tocca.</summary>
     public const double ElevatedBaseM = 150;
     /// <summary>1.3.4: rinforzo pomeridiano del troposcatter oltre i rilievi (§ 8 ter), al massimo MixScatterDb.</summary>
@@ -1140,13 +1142,13 @@ public sealed class OwnForecast
     // 1.4.0: indice di ogni cella per ora, banda e interruttori del calcolo, calcolato una volta sola. Prima la mappa
     // ricalcolava GainDb e la persistenza di quattro celle per ogni quadretto a ogni ridisegno (cursore delle ore,
     // zoom). I valori sono gli stessi: cambia solo che non si rifanno.
-    readonly Dictionary<(int t, double f, bool corr, bool soft, bool pers, bool hp, bool sea, bool deep, bool stat, double sMax, double sMin), double[,]> _cellIdx = new();
+    readonly Dictionary<(int t, double f, bool corr, bool soft, bool pers, bool hp, bool sea, bool deep, bool stat, double sMax, double sMin, bool sElev), double[,]> _cellIdx = new();
 
     double[,] CellIndex(int t, double f)
     {
         // 1.7.0: anche meteo approfondito e probabilità di condotto (prima spegnerle non ridisegnava la mappa)
         var key = (t, f, Refractivity.UseCorrections, Refractivity.UseSoftDuct, Refractivity.UsePersistence, Refractivity.UseHighPressure, Refractivity.UseSeaAir,
-                   Refractivity.UseDeepWx, Refractivity.UseDuctStat, Refractivity.DuctStatMaxDb, Refractivity.DuctStatMinDb);
+                   Refractivity.UseDeepWx, Refractivity.UseDuctStat, Refractivity.DuctStatMaxDb, Refractivity.DuctStatMinDb, Refractivity.DuctStatElev);
         if (_cellIdx.TryGetValue(key, out var a)) return a;
         a = new double[Rows, Cols];
         for (int r = 0; r < Rows; r++)
