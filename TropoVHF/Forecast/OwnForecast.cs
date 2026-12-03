@@ -1140,11 +1140,13 @@ public sealed class OwnForecast
     // 1.4.0: indice di ogni cella per ora, banda e interruttori del calcolo, calcolato una volta sola. Prima la mappa
     // ricalcolava GainDb e la persistenza di quattro celle per ogni quadretto a ogni ridisegno (cursore delle ore,
     // zoom). I valori sono gli stessi: cambia solo che non si rifanno.
-    readonly Dictionary<(int t, double f, bool corr, bool soft, bool pers, bool hp, bool sea), double[,]> _cellIdx = new();
+    readonly Dictionary<(int t, double f, bool corr, bool soft, bool pers, bool hp, bool sea, bool deep, bool stat, double sMax, double sMin), double[,]> _cellIdx = new();
 
     double[,] CellIndex(int t, double f)
     {
-        var key = (t, f, Refractivity.UseCorrections, Refractivity.UseSoftDuct, Refractivity.UsePersistence, Refractivity.UseHighPressure, Refractivity.UseSeaAir);
+        // 1.7.0: anche meteo approfondito e probabilità di condotto (prima spegnerle non ridisegnava la mappa)
+        var key = (t, f, Refractivity.UseCorrections, Refractivity.UseSoftDuct, Refractivity.UsePersistence, Refractivity.UseHighPressure, Refractivity.UseSeaAir,
+                   Refractivity.UseDeepWx, Refractivity.UseDuctStat, Refractivity.DuctStatMaxDb, Refractivity.DuctStatMinDb);
         if (_cellIdx.TryGetValue(key, out var a)) return a;
         a = new double[Rows, Cols];
         for (int r = 0; r < Rows; r++)

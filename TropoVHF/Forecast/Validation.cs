@@ -109,6 +109,25 @@ public static class Validation
             bool corr = cf.detail;
             W("");
             W($"===== {cf.name} =====");
+            if (cf.name.StartsWith("1.7.0") && !cf.name.Contains("forte") && !cf.name.Contains("solo"))
+            {
+                // probabilità di condotto media lungo la tratta, da sola: evento contro confronto (stesse tratte 14 giorni dopo)
+                double PMean(OwnForecast g, Qso q, DateTime t)
+                {
+                    if (g == null) return double.NaN;
+                    var ps = Geo.GreatCircle(q.A, q.B, Math.Max(2, (int)Math.Ceiling(q.Km / 25))).Select(pt => g.At(pt.Lat, pt.Lon, t)).Where(pr => pr != null && !double.IsNaN(pr.PDuct)).ToList();
+                    return ps.Count > 0 ? ps.Average(pr => pr.PDuct) : double.NaN;
+                }
+                foreach (var cat in qs.Select(q => q.Cat).Distinct())
+                {
+                    var pe = qs.Where(q => q.Cat == cat).Select(q => PMean(gEv, q, q.Utc)).Where(v => !double.IsNaN(v)).ToList();
+                    var pc = qs.Where(q => q.Cat == cat).Select(q => PMean(gCt, q, q.Utc.AddDays(shift))).Where(v => !double.IsNaN(v)).ToList();
+                    if (pe.Count == 0) { W($"--- probabilità di condotto «{cat}»: non calcolata"); continue; }
+                    double wins = 0; foreach (var x in pe) foreach (var y in pc) wins += x > y ? 1 : x == y ? 0.5 : 0;
+                    W(string.Format(ci, "--- probabilità di condotto lungo la tratta «{0}»: evento {1:0}% ({2} tratte), confronto {3:0}% ({4}), separazione (AUC) {5:0.00}",
+                        cat, 100 * pe.Average(), pe.Count, pc.Count > 0 ? 100 * pc.Average() : double.NaN, pc.Count, pc.Count > 0 ? wins / ((double)pe.Count * pc.Count) : double.NaN));
+                }
+            }
             foreach (var cat in qs.Select(q => q.Cat).Distinct().OrderByDescending(c => c == "tropo"))
             {
                 var sel = qs.Where(q => q.Cat == cat).ToList();
