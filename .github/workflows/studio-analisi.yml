@@ -8,7 +8,25 @@ permissions:
   contents: read
   actions: read
 jobs:
+  igra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        sid: [ITM00016245, ITM00016320, ITM00016429, ITM00016560, ITM00016546, FRM00007761, ITM00016080, ITM00016045, ITM00016144, ITM00016113, ITM00016332, ITM00016310, MTM00016597, GRM00016716, GRM00016622, GRM00016754, SPM00008302, SPM00008430, SPM00008221, GIM00008495, TSM00060715, AGM00060390, HRM00014430, CYM00017607, TUM00017220, TUM00017240, ISM00040179, FRM00007645, LYM00062010, EGM00062306]
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/rete }
+      - name: Radiosondaggi dell'anno
+        env: { STAZ_EXTRA: tools/rete/stazioni_extra.csv, STAZ_SOLO: '${{ matrix.sid }}' }
+        run: mkdir -p out && python3 tools/rete/scarica2.py igra 2021-12,2022-01,2022-02,2022-03,2022-04,2022-05,2022-06,2022-07,2022-08,2022-09,2022-10,2022-11 out/igra_${{ matrix.sid }}.csv.gz
+      - uses: actions/upload-artifact@v4
+        with: { name: 'igra-${{ matrix.sid }}', path: out, retention-days: 30 }
   analisi:
+    needs: igra
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -31,9 +49,8 @@ jobs:
           for m in 2021-12 2022-01 2022-02 2022-03 2022-04 2022-05 2022-06 2022-07 2022-08 2022-09 2022-10 2022-11; do
             python3 tools/rete/scarica2.py gfs dati/luoghi_staz2.csv $m dati/gfs_${m}_staz2.csv.gz || true
           done
-      - name: Radiosondaggi dell'anno
-        env: { STAZ_EXTRA: tools/rete/stazioni_extra.csv }
-        run: python3 tools/rete/scarica2.py igra 2021-12,2022-01,2022-02,2022-03,2022-04,2022-05,2022-06,2022-07,2022-08,2022-09,2022-10,2022-11 dati/igra_anno.csv.gz
+      - uses: actions/download-artifact@v4
+        with: { path: dati, pattern: 'igra-*', merge-multiple: true }
       - name: Studio
         env: { ESPORTA: DuctModel.g.cs }
         run: python3 tools/rete/studio.py dati | tee studio.txt
