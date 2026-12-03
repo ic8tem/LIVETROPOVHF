@@ -19,6 +19,8 @@ STAZ = {  # IGRA v2: id, nome, lat, lon
 }
 if os.environ.get("STAZ_EXTRA"):  # stazioni in più da un CSV sid,nome,lat,lon
     for r in csv.DictReader(open(os.environ["STAZ_EXTRA"])): STAZ[r["sid"]] = (r["nome"], float(r["lat"]), float(r["lon"]))
+if os.environ.get("STAZ_SOLO"):  # solo queste stazioni (job in parallelo)
+    _solo = set(os.environ["STAZ_SOLO"].split(",")); STAZ = {k: v for k, v in STAZ.items() if k in _solo}
 def log(*a): print(*a, flush=True)
 def get(url, tries=3, timeout=120):
     err = None
