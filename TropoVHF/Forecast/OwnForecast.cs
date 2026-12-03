@@ -94,6 +94,21 @@ public sealed class ProfileResult
         }
     }
     public double EvapDuctM;               // altezza del condotto d'evaporazione (m), 0 = assente
+    /// <summary>1.7.0: probabilità di condotto nei primi 500 m dal modello sui radiosondaggi: qualsiasi, al suolo, sopraelevato (NaN = non calcolata).</summary>
+    public double PDuct = double.NaN, PDuctSurf = double.NaN, PDuctElev = double.NaN;
+    /// <summary>
+    /// 1.7.0: dB dalla probabilità di condotto quando il profilo GFS (livelli radi) non risolve un condotto per la banda:
+    /// sopra la frequenza climatologica sale fino a +DuctStatMaxDb, sotto scende fino a −DuctStatMinDb.
+    /// </summary>
+    public double DuctStatDb
+    {
+        get
+        {
+            if (!Refractivity.UseDuctStat || double.IsNaN(PDuct)) return 0;
+            double c = DuctModel.Totale_Clima;
+            return PDuct >= c ? Refractivity.DuctStatMaxDb * (PDuct - c) / (1 - c) : -Refractivity.DuctStatMinDb * (c - PDuct) / c;
+        }
+    }
     public double SunElev = double.NaN;    // altezza del sole (°)
     /// <summary>Giorno su terra con sole alto e strato limite alto o vento: i condotti al suolo sono rimescolati.</summary>
     public bool DayMix => !Sea && SunElev > 15 && (Blh > 800 || Wind10 > 5);
@@ -180,6 +195,8 @@ public sealed class ProfileResult
             if (Refractivity.UseDeepWx && sa < 0 && lay != null && !lay.Surface && lay.DuctBase - Elev > Refractivity.ElevatedBaseM) sa = 0;
             g += sa;
         }
+        // 1.7.0: il profilo a livelli radi non vede il condotto per la banda: decide la probabilità statistica
+        if (bd == null && sf <= 0) g += DuctStatDb;
         // senza condotto il guadagno resta nel giallo: rosso e viola solo per i condotti (pieni o morbidi)
         if (bd == null && sf <= 0) g = Math.Min(g, Refractivity.NoDuctCapDb);
         return g;
@@ -220,6 +237,9 @@ public static class Refractivity
     /// <summary>1.6.0: meteo approfondito: bassi strati da modelli fini (AROME, ICON-2I, ICON-EU) e METAR agli estremi,
     /// aria-mare per tipo di condotto, aggancio agli strati sopraelevati con l'angolo critico (§ 9 quinquies).</summary>
     public static bool UseDeepWx = true;
+    /// <summary>1.7.0: probabilità di condotto dal modello statistico sui radiosondaggi del Mediterraneo (§ 9 sexies).</summary>
+    public static bool UseDuctStat = true;
+    public static double DuctStatMaxDb = 4, DuctStatMinDb = 2;
     /// <summary>1.6.0: uno strato con la base oltre questa altezza dal suolo è «in quota»: il rimescolamento sul mare non lo tocca.</summary>
     public const double ElevatedBaseM = 150;
     /// <summary>1.3.4: rinforzo pomeridiano del troposcatter oltre i rilievi (§ 8 ter), al massimo MixScatterDb.</summary>
@@ -367,6 +387,12 @@ public static class Refractivity
         }
         // ora del giorno: altezza del sole sul punto (avvisi di rimescolamento diurno e di condotti notturni da irraggiamento)
         if (ex.Utc != default && !double.IsNaN(lat)) r.SunElev = SunElevation(ex.Utc, lat, lon);
+        // 1.7.0: probabilità di condotto dal modello statistico addestrato sui radiosondaggi (§ 9 sexies)
+        if (ex.Utc != default)
+        {
+            var fx = DuctModel.Inputs(ps, t2, rh2, PLevels, tLev, rhLev, ex.Sst, wind10, ex.Utc);
+            if (fx != null) { r.PDuct = DuctModel.Totale(fx); r.PDuctSurf = DuctModel.Suolo(fx); r.PDuctElev = DuctModel.Sopraelevato(fx); }
+        }
         if (lev.Count < 3) return null;
         r.Levels = lev.ToArray();
         r.Ns = lev[0].N;

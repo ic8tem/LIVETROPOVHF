@@ -157,6 +157,8 @@ public sealed class LinkResult
     public double Y10Db = double.NaN, Y1Db = double.NaN, Y90Db = double.NaN;
     // situazione meteo lungo la tratta (frazione dei profili)
     public double SubsFrac, AscentFrac, SciroccoFrac, StabDbMean, SeaAirDbMean;
+    /// <summary>1.7.0: probabilità di condotto lungo la tratta (qualsiasi, al suolo, sopraelevato) e dB che ne derivano.</summary>
+    public double PDuctMean = double.NaN, PDuctSurfMean = double.NaN, PDuctElevMean = double.NaN, DuctStatDb;
     public int SoftN; public double SoftMax;          // punti con condotto morbido e fattore massimo
     // volume comune: dove si incrociano i raggi radenti delle due stazioni (base del volume di scatter)
     /// <summary>1.3.4: rinforzo pomeridiano del troposcatter (cima dello strato rimescolato vicino al volume comune), dB e quota della cima.</summary>
@@ -724,6 +726,23 @@ public static class LinkCalc
                 }
             }
             if (Refractivity.UseDeepWx && o.Local != null) g += LocalEffects(r, o, best.key >= 0, best.traps, hts, hrs, hts - h[0], hrs - h[n - 1]);
+            // 1.7.0: probabilità di condotto dal modello sui radiosondaggi (§ 9 sexies), media lungo la tratta
+            var withP = good.Where(p => !double.IsNaN(p.PDuct)).ToList();
+            if (withP.Count > 0)
+            {
+                r.PDuctMean = withP.Average(p => p.PDuct); r.PDuctSurfMean = withP.Average(p => p.PDuctSurf); r.PDuctElevMean = withP.Average(p => p.PDuctElev);
+                CalcLog.W($"probabilità di condotto nei primi 500 m (modello sui radiosondaggi): {r.PDuctMean * 100:0}% lungo la tratta " +
+                          $"(al suolo {r.PDuctSurfMean * 100:0}%, sopraelevato {r.PDuctElevMean * 100:0}%; frequenza climatologica {DuctModel.Totale_Clima * 100:0}%)");
+                // conta solo se il profilo GFS non ha già un condotto che intrappola la banda (pieno o morbido)
+                if (Refractivity.UseDuctStat && !best.traps && r.SoftN == 0)
+                {
+                    r.DuctStatDb = withP.Average(p => p.DuctStatDb);
+                    double g0 = g;
+                    g = Math.Min(Math.Max(g, Refractivity.NoDuctCapDb), g + r.DuctStatDb);
+                    r.AggrGainDb += g - g0;
+                    CalcLog.W($"   il profilo a livelli radi non risolve un condotto per la banda: {r.DuctStatDb:+0.0;-0.0} dB → guadagno {g:0.0} dB");
+                }
+            }
             r.TropoGainDb = g;
             r.DuctFrac = best.traps ? r.LayerFrac : 0;
             double lpred = r.LbaseDb - g;

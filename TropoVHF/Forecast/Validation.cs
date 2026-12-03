@@ -52,7 +52,7 @@ public static class Validation
             return ok ? own : null;
         }
         // base 1.3.1: le novità della 1.3.2 spente, si accendono una alla volta più sotto
-        Refractivity.UseDuctCeiling = false; Refractivity.UseHighPressure = false; Refractivity.UseSeaAir = false; Refractivity.UseMixScatter = false; Refractivity.UseCrplNormal = false; Refractivity.UseItuSuper = false; Refractivity.UseDeepWx = false;
+        Refractivity.UseDuctCeiling = false; Refractivity.UseHighPressure = false; Refractivity.UseSeaAir = false; Refractivity.UseMixScatter = false; Refractivity.UseCrplNormal = false; Refractivity.UseItuSuper = false; Refractivity.UseDeepWx = false; Refractivity.UseDuctStat = false;
         var gEv = Load(ev); var gCt = Load(ct);
         if (gEv == null) { File.WriteAllText(outFile, sb.ToString()); return 2; }
 
@@ -91,6 +91,9 @@ public static class Validation
             ("1.3.2 alternativa: + profilo normale CRPL con Ns locale", true, true, true, false, 3, true),
             ("1.3.2 stima aggressiva: soglia classica di super-rifrazione 79 N/km, k ≈ 2 (senza CRPL)", true, true, true, false, 4, true),
             ("1.3.2 prudente (configurazione predefinita)", true, true, true, true, 5, true),
+            ("1.7.0: + probabilità di condotto dai radiosondaggi (+4 / −2 dB)", true, true, true, true, 5, false),
+            ("1.7.0 forte: probabilità di condotto (+6 / −3 dB)", true, true, true, false, 5, false),
+            ("1.7.0 solo in più: probabilità di condotto (+4 / 0 dB)", true, true, true, false, 5, false),
         };
         foreach (var cf in configs)
         {
@@ -99,6 +102,9 @@ public static class Validation
             Refractivity.UseDuctCeiling = cf.v132 >= 2;
             Refractivity.UseCrplNormal = cf.v132 == 3;
             Refractivity.UseItuSuper = cf.v132 == 4;
+            Refractivity.UseDuctStat = cf.name.StartsWith("1.7.0");
+            Refractivity.DuctStatMaxDb = cf.name.Contains("forte") ? 6 : 4;
+            Refractivity.DuctStatMinDb = cf.name.Contains("forte") ? 3 : cf.name.Contains("solo in più") ? 0 : 2;
             if (cf.reload) { gEv = Load(ev) ?? gEv; gCt = Load(ct) ?? gCt; }
             bool corr = cf.detail;
             W("");
@@ -176,6 +182,7 @@ public static class Validation
             }
         }
         Refractivity.UseCorrections = true; Refractivity.UseSoftDuct = true; Refractivity.UsePersistence = true;
+        Refractivity.UseDuctStat = true; Refractivity.DuctStatMaxDb = 4; Refractivity.DuctStatMinDb = 2;
 
         // ---- ITM (Longley-Rice, NTIA) sulle tratte reali, terreno da Open-Meteo (DEM Copernicus 90 m, 100 punti per tratta):
         // quanti QSO si spiegano con una giornata normale, e se il guadagno previsto copre quello che manca
