@@ -25,7 +25,7 @@ Noktasal hesaplamayı yönlendiren ilkedir: Her rota onun zemini üzerinde hesap
 - Haritanın doğru resmi: üç seviye, Essential, Normal ve Tamam, bir kutu grubuna dön; her kutu sonra el ile değişebilir. Kutular üç gruptadır:
   - Haritada: isolinee del Win, aynı zamanda 3-7 dB (terek), isobare, termal inversiyon, hava işaretleri S ↓ ↑, korelasyon kazanç / baskı, doğrudan görüş alanı (paragraflar 4, 5, 7 ve 9 bis). Renkler her zaman kalır.
   - sinyalin hesaplanmasında: hesaplamanın tüm hatları, düz Dünya profili, hesaplama log ve detaylı dosya kaydı.
-  - Düzeltmeler ve canlı veriler: hava düzeltmeleri (Misme, sübvansiyon), hava deniz kontrastı, derinlemesine hava (ICON/AROME, METAR), noktalarla medya (korridoi), APRS 2 m atlar ve LoRa, 4 bis, 9 bis, 9 kuter, 9 quinquies ve 10 bis).
+  - Düzeltmeler ve canlı veriler: hava düzeltmeleri (Misme, sübvansiyon), hava deniz kontrastı, derinlemesine hava (ICON/AROME, METAR), konduit in gain (prova), media with points (corridoi), APRS 2 m atlar ve LoRa, 4 bis, 9 bis, 9 kuygun, 9 quinquies, 9 seks ve 10 bis.
   - Temel olarak sadece izolinees, hava ve medya düzeltmeleri noktalarla yapılır; Normal ekin çemberi, inversiyon, hava işaretleri, doğrudan görüş, düz dünya, hava-sea ve APRS; Tamam onu döndürür. Seviye sadece gördüğünüzü ve hangi düzeltmelerin girildiğini değiştirir: hesaplamalar aynı kalır.
 - Veri ve tarihsel vakanın kaynağı: profillerin nereden geldiği ve hangi gün baktığınız (Paragraflar 3 bis ve 3 ter).
 - İstasyon ve muhabirim: taşıyıcı, antenler, güç, kablolar, gürültü (paragraflar 7 ve 12).
@@ -330,6 +330,40 @@ Havadaki sıcak deniz. Kışın, Tyrrhenian kıyıları gibi bir sahilde, deniz 
 20 M'nin bir açığıyla, anten tabakanın tabanından yaklaşık 170 m içeri girer. Hesaplama iki noktada 0.10max kullanır: istasyonlarda konduit tüm bölümde (§ 10) {{max ( dB + 1 dB her 10 m daha fazla); kısmi konduitteki faktör 0.3 + 0.7·√(fT·fR), f = ^ (-(distacco {{max) /200 m) Eğer iki antenden hiçbiri katmana geliyorsa, sonuç onu işaret eder: tabaka sahile doğru inmeden veya yüksek bir antenle doğrulanamaz bir açılış (bakınız “yol”, § 10 bis).
 
 Sonuçdaki "yerel yöntem", kullanılan modelleri gösteriyor, METAR, iki uçlara geri dönüyor, discard hava-sea ve darbe. Kutu 1.5 hesaplamaya geri dönmek için kapatılabilir.
+
+## 9 seks. Probability of radio taşkıning (from 1.7.0)
+
+GFS'nin zemine yakın birkaç seviyesi var (2 m, sonra 1000, 975, 950, 925 hPa: 30-100 m konduit genellikle iki seviye arasında düşüyor ve profil bunu çözmüyor. GFS arşivi ile radyo dalgasının bir yılıyla karşılaştırıldığında, zemin ve 100 m arasındaki GFS'nin yeniden etkinleştirilmesinin (AUC 0,58) daha iyi olduğu görülüyor. GFS'nin iyi verdiği diğer boyutları çok daha iyi yapıyorlar.
+
+Eğitim verileri. 13 297 radyo dalgaları (00 ve 12 UTC) Akdeniz'in 22 istasyonlarından (IGRA v2 NOAA arşivi, Aralık 2021 – Kasım 2022): Deniz, Tuzani, Decimomannu, Grottaglie, Udine, San Pietro Capofiume, Cuneo, Aşicio, Nurbanes, Madrid, Murcia, Palma de Mallorca, Heraklion, Cyprus, Isparta, Algiers, Tunis, Marsa Matruh. Her anket için, ilk 500 m'de bir konduit (dN/dh ≤ -157 N/km iki seviye arasında): vakaların% 34'ünde (% 50 m) yer üzerinde,% 23'ünde yükseldi. Aynı noktanın GFS ve aynı zamanda Open-Meteo'dan geliyor, programın indirdiği aynı değişkenlerle.
+
+Değişken. Model şu şekilde görünüyor: N gradients of N in 0-100, 100-300 ve 300-500 m (programın geri kalanında olduğu gibi yerden hesaplandı); sıcaklık ve 2 m; rüzgar 10 m; 2 m ve yüzey arasındaki fark; 2 m ve 2 m. En kullanışlı nem atlamak, 2 m'deki sıcaklık, yüzeyin sıcak veya soğuk hava ve ters.
+
+Model. Üç vakanın her biri için 200 sığ karar ağacı (gradient güçlendirme) seti: herhangi bir şey yaptı, zeminde, yüksek. Ağaçlar programda masalar olarak yazılır ( dış kütüphane, Windows 7 üzerinde de çalışır). Ayların yarısı eğitimden ayrıldı:
+
+| Yöntem Yöntemi | AUCA | CSI Best |
+| --- | --- | --- |
+| Sadece gradient GFS 0-100 m (daha önce olduğu gibi) |  0,58  |  0,34  |
+| radyo dalgası modeli, herhangi bir şey yaptı |  0,78  |  0,45  |
+| Model, sadece zemin ducts |  0,73  |  —  |
+| Model, sadece yüksek ducts |  0,83  |  —  |
+
+Bir seferde bütün bir istasyonu terk etmek ( radyosons olmadan bir yer) AUC 0,68 ve 0,89 neredeyse her yerde kalır: adalar ve kıyılar 0,68-0,75 (Ajaccio, Cyprus, Heraklion, Palma), İtalya ve Adriyatik 0,79-0,85. Anadolu'nun iç kısmında çalışmaz (Smirne, Isparta, 0,5): Kıyı Akdeniz iklimi dışında değer dikkatli alınmalıdır. Radyo dalgası yerine ERA5 üzerinde eğitilmiş bir model daha kötü oldu (AUC 0,67) ve kullanılmadı.
+
+Hesaplamada kullanın. Olasılık, ızgaranın her noktasında ve rota boyunca hesaplanır. Sonuç "Conduit Probability" hattı, rota boyunca, zeminde ve yukarıda ve iklimsel frekansı (yüzde 34).
+
+«Probability of conduit in gain (try)» in Details the olasılık aynı zamanda kazanır, ancak GFS profili zaten tam veya yumuşak bir düke sahip değildir, bu da grubun tuzağına sahiptir:
+
+| Probability | Düzeltme |
+| --- | --- |
+| Yüzde 34% | 0 ila +4 dB (% 100 → +4 dB) |
+| Yüzde 34% | 0 ila -2 dB (% 0,03 dB) |
+
+Konduit olmadan kazanç sarının çatısı altında kalır (16 dB).
+
+Çünkü kutu kapalıdır. Nisan 2022'nin FT8 'su (§ 14) ne tek başına ne de düzeltme, karşılaştırmalardan günlerini ayıramaz. Alınan rotalar boyunca ortalama olasılık iki haftadan daha düşüktü: Yukarıdakiler için AUC 0.38. Kazanana ek olarak, ayrılık 0,53 ila 0,50-0,52 tüm modlarda test edildi (+4/-2 dB, +6/-3 dB, sadece ekstra, sadece yüksek. Model, radyosonlar tarafından ölçülmüşleri tanır, neredeyse her zaman düşük ve çoğunlukla yukarıda, yüzlerce kilometre deniz üzerinde 144 MHz'de açılmaz. Aralık 2021'in sonundaki davadaki test, yapılacak. O zamana kadar veriler sadece bir bilgidir.
+
+Ağaçları üreten çalışma ve senaryo araçlar / ağlardadır (study. py).
 
 ## 10. Tüm rotada hareket etti
 

@@ -25,7 +25,7 @@ Ez az elv vezérli a pont-pont számítást: minden egyes útvonalat a földön,
 - Részletek megjelenítése (jobb oldali panel a térképen): három szint, Essential, Normal és Complete, kapcsolja be a dobozok egy csoportját; minden doboz akkor változik kézzel. A dobozok három csoportba tartoznak:
   - A térképen: izolinee del Gain, szintén 3-7 dB (tracting), izobare, termikus inverzió, időjárási jelek S ↓ ↑, korrelációs nyereség / nyomás, közvetlen látótér (4., 5., 7. és 9. bis.). A színek mindig maradnak.
   - A jel kiszámításakor: a számítás, a sík földi profil, a számítási napló és a részletes fájlnapló valamennyi sora.
-  - Helyesbítések és élő adatok: időjárás-korrekciók (Misme, subsidence), légi-tengeri kontraszt, mély időjárás (ICON / AROME, METAR), foltok (corridoi), APRS 2 m ugrás és LoRa, veszteség nélkül a hegyen túl (4 bis, 9 bis, 9 quater, 9 quinquies és 10 bis bekezdés).
+  - Helyesbítések és élő adatok: időjárás-korrekciók (Misme, subsidence), légi-tengeri kontraszt, belső időjárás (ICON / AROME, METAR), csatornázás valószínűsége nyereség (prova), média foltok (corridoi), APRS 2 m ugrások és LoRa, veszteség nélkül a hegyen túl (4 bis, 9 bis, 9 quater, 9 quinquies, 9 sexies és 10 bis bekezdés).
   - Alapvető birtokol csak izolének, időjárás és média korrekciók foltok; Normál hozzáadott izobare, inverzió, időjárási jelek, közvetlen kilátás, sík föld, légi-tenger és APRS; Teljes bekapcsolja. A szint csak azt változtatja meg, amit látsz és amit a korrekciók megadnak: a számítások ugyanazok maradnak.
 - Adatforrás és történelmi eset: onnan, ahonnan a profilok jönnek, és melyik nap néz (3 bis és 3 ter).
 - Az állomásom és a hozzá tartozó berendezések: helymeghatározó, antennák, áram, kábelek, zaj (7. és 12. bekezdés).
@@ -330,6 +330,40 @@ Magas réteghez csatlakozom (kritikus szög). Egy felemelt réteg csak a bejöv�
 20 M-os deficit esetén a jel akkor lép be, ha az antenna a réteg alapjától 170 méteren belül van. A számítás a Δmax-ot két pontban használja: az egész szakaszon lévő vezetékben (10. §) a csatlakozó csak a Δmax (3 dB + 1 dB minden további 10 m-nél) fölötti leválást számolja; a részleges vezetékben az állomások tényezője 0,3 + 0,7 · (fT · fR), f = e ^ (- (distraction − Δmax) / 200 m). Ha a két antenna egyike sem érkezik meg a rétegre, az eredmény azt jelzi: gyenge kapcsolás, valószínűtlen nyílás, kivéve, ha a réteg a part felé ereszkedik, vagy magasságban antennával (lásd a "hegyi út" 10 bis.
 
 Az eredmény "helyi módszer" vonala a használt modelleket, a METAR-t, a két szélső fordulatot, a visszadobott légtengert és a horgot mutatja. A doboz ki lehet kapcsolni, hogy visszatérjen a 1,5.
+
+## 9 szex. A rádióárvíz valószínűsége (1.7.0-tól)
+
+A GFS néhány szinten közel a talajhoz (2 m, majd 1000, 975, 950, 925 hPa): egy 30- 100 m-es csatorna gyakran esik két szint közé, és a profil nem oldja meg. Összehasonlítva az archívummal egy éves rádióhullámmal, a GFS-sel, úgy tűnik, hogy a GFS refraktív gradiens a föld és csak 100 m között a csővezetékeket jobban felismeri, mint az eset (AUC 0,58). Sokkal jobb, hogy más méretet, hogy a GFS ad jó.
+
+Oktatási adatok: 13 297 rádióhullám (00 és 12 UTC) 22 mediterrán állomásról (IGRA v2 NOAA archívum, 2021. december - 2022. november): Practice of Sea, Trapani, Decimomannu, Grottaglie, Udine, San Pietro Capofiume, Cuneo, Ajaccio, Nîmes, Madrid, Murcia, Palma de Mallorca, Zadar, Athén, Thessaloniki, Heraklion, Cyprus, Smyrna, Isparta, Algiers, Tunis, Marsa Matruh. Minden egyes felmérés esetében az első 500 m (dN / dh ≤ -157 N / km két szint között) csatornára van szükség: az esetek 34% -ában a földön (50 m alatti alap) 23% -ban, 11% -ban emelkedett. A GFS ugyanazon a ponton és ugyanabban az időben jön Open- Meteo, ugyanazokkal a változókkal, hogy a program letölti.
+
+Változó. A modell a következőképpen néz ki: az N meredeksége 0100, 100- 300 és 300- 500 m-ben (a talajból a program többi részéhez hasonlóan számították ki); hőmérséklet és páratartalom 2 m-en; szél 10 m-en; a levegő és a felszín közötti különbség (a tengeren az SST); fordított és ugrásszerű páratartalom 2 m és az első szint között 975, 950 és 925 hPa között a talajszint felett; A leghasznosabb a páratartalom ugrás, a hőmérséklet 2 m, a melegebb vagy hidegebb levegő a felület és a fordított.
+
+Modell. A sor 200 sekély döntési fák (gradiens fellendítése) mindegyik esetben: végzett, a földön, emelkedett. Fák vannak írva a programban, mint asztalok (nincs külső könyvtár, ez is működik a Windows 7). Ellenőrizd a kimaradt hónapok felét:
+
+| Módszer | AUC | CSI Best |
+| --- | --- | --- |
+| kizárólag: gradiens GFS 0-100 m (mint korábban) |  0,58  |  0,34  |
+| rádióhullám-modell, |  0,78  |  0,45  |
+| modell, csak földi csatornák |  0,73  |  —  |
+| modell, csak emelt csatornák |  0,83  |  —  |
+
+Az AUC 0,68 és 0,89 között marad, szinte mindenhol: szigetek és partok 0,68- 0,75 (Ajaccio, Ciprus, Heraklion, Palma), Olaszország és az Adria 0,79- 0,85. Nem működik Anatólia belsejében (Smirne, Isparta, 0.5): a Földközi-tenger partvidékén kívül az értéket óvatosan kell figyelembe venni. Egy ERA5 -ra képzett modell a rádióhullámok helyett rosszabb volt (AUC 0,67), és nem használják.
+
+Használata a számításnál. A valószínűséget a rács minden pontján és az útvonal mentén kell kiszámítani. Az eredmény "Conduit probability" vonala az útvonal mentén, a földön és azon túl, valamint a klimatológiai gyakoriság (34%) átlagát mutatja.
+
+A "Process of church in gain (try)" in Details a valószínűség is belép a nyereség, csak akkor, ha a GFS profil még nem rendelkezik egy teljes vagy lágy csatorna, amely csapdába ejti a sávot:
+
+| Valószínűség | Korrekció |
+| --- | --- |
+| 34% felett | 0 és + 4 dB között (100% → + 4 dB) |
+| 34% alatt | 0-tól -2 dB-ig (0% → -2 dB) |
+
+Csatorna nélkül azonban a nyereség a sárga tető alatt marad (16 dB).
+
+Mert a doboz ki van kapcsolva. A 2022. április FT8 dekódoláson (14. §) sem a valószínűség, sem a korrekció nem választja el a nyitvatartási időt az összehasonlítástól. Az átlagos valószínűség a kapott útvonalak mentén alacsonyabb volt a nyitó napokon, mint két héttel később: az AUC 0,38 bármely csatorna esetében, a fentiek esetében 0,36. A nyereséghez hozzáadva a szétválasztás minden vizsgált változatban 0,53-ról 0,50- 0,52-re csökken (+ 4 / − 2 dB, + 6 / − 3 dB, csak extra, csak emelkedett). A modell felismeri a radionok által mért csatornákat, szinte mindig alacsonyan és gyakran a föld felett, nem pedig a 144 MHz-es nyílásokat több száz kilométernyi tengeren. Az ügy 2021. december végén történő vizsgálata még folyamatban van. Addig is az adatok csak információk.
+
+A tanulmány és a forgatókönyv, amely fákat generál eszközök / hálózatok (study. py).
 
 ## 10. A teljes útvonalon
 

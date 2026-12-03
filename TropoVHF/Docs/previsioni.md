@@ -23,7 +23,7 @@ Non è una misura: è una stima fatta su un modello meteorologico con livelli di
 - Dettagli da mostrare (riquadro a destra della mappa): tre livelli, Essenziale, Normale e Completo, accendono un gruppo di caselle; ogni casella si può poi cambiare a mano. Le caselle sono in tre gruppi:
   - Sulla mappa: isolinee del guadagno, anche 3–7 dB (tratteggio), isobare, inversione termica, segni meteo S ↓ ↑, correlazione guadagno/pressione, zona di vista diretta (paragrafi 4, 5, 7 e 9 bis). I colori restano sempre.
   - Nel calcolo del segnale: tutte le righe del calcolo, profilo a Terra piatta, registro dei calcoli e registro dettagliato su file.
-  - Correzioni e dati in diretta: correzioni meteo (Misme, subsidenza), contrasto aria-mare, meteo approfondito (ICON/AROME, METAR), media con gli spot (corridoi), salti APRS 2 m e LoRa, oltre il monte senza perdite (paragrafi 4 bis, 9 bis, 9 quater, 9 quinquies e 10 bis).
+  - Correzioni e dati in diretta: correzioni meteo (Misme, subsidenza), contrasto aria-mare, meteo approfondito (ICON/AROME, METAR), probabilità di condotto nel guadagno (prova), media con gli spot (corridoi), salti APRS 2 m e LoRa, oltre il monte senza perdite (paragrafi 4 bis, 9 bis, 9 quater, 9 quinquies, 9 sexies e 10 bis).
   - Essenziale tiene solo isolinee, correzioni meteo e media con gli spot; Normale aggiunge isobare, inversione, segni meteo, vista diretta, Terra piatta, aria-mare e APRS; Completo accende tutto. Il livello cambia solo cosa si vede e quali correzioni entrano: i calcoli restano gli stessi.
 - Sorgente dei dati e Caso storico: da dove arrivano i profili e quale giorno si guarda (paragrafi 3 bis e 3 ter).
 - La mia stazione e il corrispondente: locatore, antenne, potenza, cavi, rumore (paragrafi 7 e 12).
@@ -328,6 +328,40 @@ Il totale dei due estremi è al massimo +4 dB. A 144 MHz un'inversione da irragg
 Con un deficit di 20 M il segnale entra se l'antenna è entro circa 170 m dalla base dello strato. Il calcolo usa Δmax in due punti: nel condotto su tutta la tratta (§ 10) l'accoppiamento conta solo il distacco oltre Δmax (3 dB + 1 dB ogni 10 m in più); nel condotto parziale il fattore sulle stazioni è 0,3 + 0,7·√(fT·fR), con f = e^(−(distacco − Δmax)/200 m). Se nessuna delle due antenne arriva allo strato, il risultato lo segnala: aggancio debole, apertura improbabile salvo dove lo strato scende verso la costa o con un'antenna in quota (vedi «via monte», § 10 bis).
 
 La riga «Meteo locale» del risultato riporta i modelli usati, il METAR, l'inversione ai due estremi, lo scarto aria-mare e l'aggancio. La casella si può spegnere per tornare al calcolo della 1.5.
+
+## 9 sexies. Probabilità di condotto dai radiosondaggi (dalla 1.7.0)
+
+Il GFS ha pochi livelli vicino al suolo (2 m, poi 1000, 975, 950, 925 hPa): un condotto di 30–100 m spesso cade fra due livelli e il profilo non lo risolve. Confrontando un anno di radiosondaggi con il GFS d'archivio si è visto che il gradiente di rifrattività del GFS fra il suolo e 100 m da solo riconosce i condotti appena meglio del caso (AUC 0,58). Molto meglio fanno altre grandezze che il GFS dà bene.
+
+**Dati dell'addestramento.** 13 297 radiosondaggi (00 e 12 UTC) di 22 stazioni del Mediterraneo (archivio IGRA v2 della NOAA, dicembre 2021 – novembre 2022): Pratica di Mare, Trapani, Decimomannu, Grottaglie, Udine, San Pietro Capofiume, Cuneo, Ajaccio, Nîmes, Madrid, Murcia, Palma di Maiorca, Zara, Atene, Salonicco, Iraklio, Cipro, Smirne, Isparta, Algeri, Tunisi, Marsa Matruh. Per ogni sondaggio si cerca un condotto nei primi 500 m (dN/dh ≤ −157 N/km fra due livelli): c'è nel 34% dei casi, al suolo (base sotto 50 m) nel 23%, sopraelevato nell'11%. Il GFS dello stesso punto e della stessa ora viene da Open-Meteo, con le stesse variabili che il programma scarica.
+
+**Variabili.** Il modello guarda: i gradienti di N in 0–100, 100–300 e 300–500 m (quote calcolate dal suolo come nel resto del programma); temperatura e umidità a 2 m; vento a 10 m; differenza fra l'aria a 2 m e la superficie (sul mare la SST); inversione e salto di umidità fra i 2 m e il primo livello sopra il suolo fra 975, 950 e 925 hPa, e la quota di quel livello; notte o giorno. Le più utili sono il salto di umidità, la temperatura a 2 m, l'aria più calda o più fredda della superficie e l'inversione.
+
+**Modello.** Un insieme di 200 alberi di decisione poco profondi (gradient boosting) per ciascuno dei tre casi: condotto qualsiasi, al suolo, sopraelevato. Gli alberi sono scritti nel programma come tabelle (nessuna libreria esterna, funziona anche su Windows 7). Verifica su metà dei mesi lasciata fuori dall'addestramento:
+
+| Metodo | AUC | CSI migliore |
+| --- | --- | --- |
+| solo gradiente GFS 0–100 m (come prima) | 0,58 | 0,34 |
+| modello sui radiosondaggi, condotto qualsiasi | 0,78 | 0,45 |
+| modello, solo condotti al suolo | 0,73 | — |
+| modello, solo condotti sopraelevati | 0,83 | — |
+
+Lasciando fuori una stazione intera alla volta (il caso di un luogo senza radiosonde) l'AUC resta fra 0,68 e 0,89 quasi ovunque: isole e coste 0,68–0,75 (Ajaccio, Cipro, Iraklio, Palma), Italia e Adriatico 0,79–0,85. Non funziona nell'interno dell'Anatolia (Smirne, Isparta, 0,5): fuori dal clima mediterraneo costiero il valore va preso con cautela. Un modello addestrato su ERA5 al posto dei radiosondaggi è risultato peggiore (AUC 0,67) e non si usa.
+
+**Uso nel calcolo.** La probabilità si calcola in ogni punto della griglia e lungo la tratta. La riga «Probabilità di condotto» del risultato riporta la media lungo la tratta, al suolo e sopraelevata, e la frequenza climatologica (34%).
+
+Con la casella «Probabilità di condotto nel guadagno (prova)» nei Dettagli la probabilità entra anche nel guadagno, solo quando il profilo del GFS non ha già un condotto, pieno o morbido, che intrappola la banda:
+
+| Probabilità | Correzione |
+| --- | --- |
+| sopra il 34% | da 0 a +4 dB (100% → +4 dB) |
+| sotto il 34% | da 0 a −2 dB (0% → −2 dB) |
+
+Senza condotto risolto il guadagno resta comunque sotto il tetto del giallo (16 dB).
+
+**Perché la casella è spenta di base.** Sulle decodifiche FT8 di aprile 2022 (§ 14) né la probabilità da sola né la correzione separano i giorni di apertura da quelli di confronto. La probabilità media lungo le tratte ricevute era più bassa nei giorni di apertura che due settimane dopo: AUC 0,38 per un condotto qualsiasi, 0,36 per quello sopraelevato. Aggiunta al guadagno, la separazione è scesa da 0,53 a 0,50–0,52 in tutte le varianti provate (+4/−2 dB, +6/−3 dB, solo in più, solo sopraelevato). Il modello riconosce i condotti misurati dalle radiosonde, quasi sempre bassi e spesso sopra terra, non le aperture a 144 MHz su centinaia di chilometri di mare. La prova sul caso di fine dicembre 2021 resta da fare. Fino ad allora il dato è solo un'informazione.
+
+Lo studio e lo script che genera gli alberi sono in tools/rete (studio.py).
 
 ## 10. Condotto su tutta la tratta
 
