@@ -1,0 +1,108 @@
+radiosondaggi utili: 13297 in 22 stazioni; con condotto 4551
+profili ERA5 nei luoghi: 274480
+righe GFS: 981120
+
+== 1. Parametri di condotto di ECMWF (tutti i profili ERA5 nei luoghi)
+  duct_base_height: definito 146337/274480, quantili 5/25/50/75/95%: -0.7548 / -0.05408 / 5.305 / 91.64 / 404
+  trapping_layer_base_height: definito 146549/274480, quantili 5/25/50/75/95%: -0.6841 / -0.01514 / 36.99 / 149.3 / 475.2
+  trapping_layer_top_height: definito 146753/274480, quantili 5/25/50/75/95%: 8.296 / 37.81 / 97.7 / 236.8 / 586.1
+  mean_vertical_gradient_of_refractivity_inside_trapping_layer: definito 146753/274480, quantili 5/25/50/75/95%: -0.8166 / -0.4403 / 0.03908 / 0.2365 / 0.3972
+  minimum_vertical_gradient_of_refractivity_inside_trapping_layer: definito 146753/274480, quantili 5/25/50/75/95%: -0.8124 / -0.4169 / 0.1022 / 0.3061 / 0.632
+  (confronto con il condotto del radiosondaggio; POD = condotti RS visti, FAR = falsi allarmi, bias = condotti previsti / osservati)
+  strato di intrappolamento ECMWF presente: n 5621, POD 72%, FAR 43%, CSI 0.47, bias 1.26
+  strato ECMWF presente con base sotto 500 m: n 5621, POD 69%, FAR 41%, CSI 0.47, bias 1.16
+  gradiente minimo ECMWF ≤ -0.448: n 5621, POD 14%, FAR 55%, CSI 0.12, bias 0.32
+  gradiente minimo ECMWF ≤ 0.0396: n 5621, POD 29%, FAR 54%, CSI 0.22, bias 0.63
+  gradiente minimo ECMWF ≤ 0.27: n 5621, POD 49%, FAR 49%, CSI 0.33, bias 0.94
+  base dello strato ECMWF contro base del condotto RS: mediane 26 m / 19 m
+
+== 2. ERA5 ricostruito contro radiosondaggi: condotto nei primi 500 m
+  soglia fisica −157 N/km: n 5621, POD 66%, FAR 52%, CSI 0.39, bias 1.37
+  soglia ERA5 -160 N/km: n 5621, POD 65%, FAR 52%, CSI 0.39, bias 1.35
+  soglia ERA5 -180 N/km: n 5621, POD 59%, FAR 52%, CSI 0.36, bias 1.22
+  soglia ERA5 -200 N/km: n 5621, POD 53%, FAR 52%, CSI 0.33, bias 1.10
+  soglia ERA5 -220 N/km: n 5621, POD 47%, FAR 54%, CSI 0.31, bias 1.01
+  soglia ERA5 -240 N/km: n 5621, POD 43%, FAR 54%, CSI 0.28, bias 0.93
+  soglia ERA5 -260 N/km: n 5621, POD 39%, FAR 55%, CSI 0.26, bias 0.86
+  soglia ERA5 -280 N/km: n 5621, POD 35%, FAR 56%, CSI 0.24, bias 0.79
+  soglia ERA5 -300 N/km: n 5621, POD 31%, FAR 57%, CSI 0.22, bias 0.72
+  soglia ERA5 -320 N/km: n 5621, POD 29%, FAR 57%, CSI 0.21, bias 0.67
+  soglia ERA5 -340 N/km: n 5621, POD 26%, FAR 58%, CSI 0.19, bias 0.62
+  soglia ERA5 -360 N/km: n 5621, POD 25%, FAR 58%, CSI 0.18, bias 0.58
+  soglia ERA5 -380 N/km: n 5621, POD 23%, FAR 58%, CSI 0.17, bias 0.54
+  soglia ERA5 -400 N/km: n 5621, POD 20%, FAR 59%, CSI 0.16, bias 0.50
+  → soglia ERA5 con il CSI migliore: -160 N/km (CSI 0.39)
+  per stagione (soglia -160):
+      DJF: n 1386, POD 55%, FAR 63%, CSI 0.28, bias 1.50
+      JJA: n 1447, POD 74%, FAR 37%, CSI 0.52, bias 1.18
+      MAM: n 1411, POD 65%, FAR 55%, CSI 0.36, bias 1.43
+      SON: n 1377, POD 58%, FAR 61%, CSI 0.31, bias 1.46
+  per ora (soglia -160):
+      00 UTC: n 2822, POD 67%, FAR 37%, CSI 0.48, bias 1.06
+      12 UTC: n 2778, POD 63%, FAR 67%, CSI 0.28, bias 1.90
+  per stazione (soglia -160):
+      FRM00007761: n 705, POD 55%, FAR 44%, CSI 0.38, bias 0.97
+      ITM00016045: n 734, POD 56%, FAR 41%, CSI 0.40, bias 0.94
+      ITM00016113: n 659, POD 64%, FAR 33%, CSI 0.49, bias 0.95
+      ITM00016144: n 686, POD 63%, FAR 58%, CSI 0.34, bias 1.49
+      ITM00016245: n 714, POD 77%, FAR 43%, CSI 0.49, bias 1.33
+      ITM00016332: n 685, POD 45%, FAR 17%, CSI 0.41, bias 0.53
+      ITM00016429: n 713, POD 87%, FAR 61%, CSI 0.37, bias 2.24
+      ITM00016546: n 725, POD 88%, FAR 73%, CSI 0.26, bias 3.29
+  quota della base del condotto quando entrambi lo vedono: ERA5 mediana 26 m, RS 19 m, scarto mediano +0 m
+
+== 3. Modelli: cosa si può prevedere con GFS (il dato disponibile in diretta)
+  esempi GFS+RS: 13297 (condotti 4551); esempi GFS+ERA5: 274480
+  A. solo gradiente GFS 0-100 m: AUC 0.583, Brier 0.221 (clima 0.225), CSI migliore 0.34 a p ≥ 0.10
+  B. GFS completo addestrato sui radiosondaggi: AUC 0.775, Brier 0.173 (clima 0.225), CSI migliore 0.45 a p ≥ 0.30
+  C. GFS completo addestrato su ERA5 (soglia -160) in tutti i luoghi: AUC 0.671, Brier 0.298 (clima 0.225), CSI migliore 0.37 a p ≥ 0.60
+  D. come C, con taratura finale sui radiosondaggi: AUC 0.672, Brier 0.206 (clima 0.225), CSI migliore 0.37 a p ≥ 0.30
+  E. logistica GFS sui radiosondaggi (formula semplice): AUC 0.743, Brier 0.186 (clima 0.225), CSI migliore 0.42 a p ≥ 0.30
+  validazione lasciando fuori una stazione alla volta (B ed E): 
+    AGM00060390: n 346, condotti 58%, AUC A 0.66, B 0.83, E 0.85
+    CYM00017607: n 674, condotti 34%, AUC A 0.40, B 0.69, E 0.68
+    EGM00062306: n 491, condotti 16%, AUC A 0.78, B 0.79, E 0.62
+    FRM00007645: n 710, condotti 24%, AUC A 0.52, B 0.63, E 0.63
+    FRM00007761: n 705, condotti 42%, AUC A 0.60, B 0.68, E 0.67
+    GRM00016622: n 558, condotti 57%, AUC A 0.62, B 0.75, E 0.73
+    GRM00016716: n 377, condotti 20%, AUC A 0.66, B 0.75, E 0.75
+    GRM00016754: n 331, condotti 58%, AUC A 0.42, B 0.73, E 0.74
+    HRM00014430: n 662, condotti 37%, AUC A 0.62, B 0.85, E 0.84
+    ITM00016045: n 734, condotti 45%, AUC A 0.66, B 0.80, E 0.83
+    ITM00016113: n 662, condotti 46%, AUC A 0.61, B 0.79, E 0.73
+    ITM00016144: n 686, condotti 35%, AUC A 0.65, B 0.85, E 0.86
+    ITM00016245: n 714, condotti 44%, AUC A 0.65, B 0.82, E 0.81
+    ITM00016332: n 685, condotti 43%, AUC A 0.48, B 0.81, E 0.80
+    ITM00016429: n 713, condotti 38%, AUC A 0.53, B 0.82, E 0.76
+    ITM00016546: n 725, condotti 24%, AUC A 0.66, B 0.80, E 0.78
+    SPM00008221: n 722, condotti 10%, AUC A 0.43, B 0.71, E 0.70
+    SPM00008302: n 700, condotti 27%, AUC A 0.43, B 0.75, E 0.66
+    SPM00008430: n 524, condotti 14%, AUC A 0.69, B 0.78, E 0.79
+    TSM00060715: n 171, condotti 15%, AUC A 0.68, B 0.89, E 0.89
+    TUM00017220: n 723, condotti 32%, AUC A 0.59, B 0.57, E 0.51
+    TUM00017240: n 684, condotti 35%, AUC A 0.50, B 0.49, E 0.60
+  condotti al suolo (base < 50 m): 3063 casi (23%), AUC modello B 0.734
+  condotti sopraelevati (base ≥ 50 m): 1488 casi (11%), AUC modello B 0.827
+  variabili più utili per il modello B:
+    T2: +0.074
+    salto UR: +0.067
+    T2-Tsuolo: +0.046
+    UR2: +0.025
+    inversione: +0.019
+    vento10: +0.018
+    quota livello: +0.013
+    grad300-500: +0.009
+  variabili più utili (calo di AUC sui radiosondaggi se mescolate):
+    salto UR: +0.073
+    T2: +0.044
+    inversione: +0.014
+    vento10: +0.011
+    grad300-500: +0.008
+    UR2: +0.008
+    notte (00 UTC): +0.005
+    grad100-300: +0.004
+  frequenza dei condotti ERA5 tarati per tipo di luogo: IIM 70% (113880), ca 77% (8760), com 59% (116800), staz 59% (35040)
+  modello «Totale»: 200 alberi, 2892 nodi, frequenza 34%, scarto massimo della copia 0.0e+00
+  modello «Suolo»: 200 alberi, 2872 nodi, frequenza 23%, scarto massimo della copia 0.0e+00
+  modello «Sopraelevato»: 200 alberi, 2870 nodi, frequenza 11%, scarto massimo della copia 0.0e+00
+  esportato DuctModel.g.cs
