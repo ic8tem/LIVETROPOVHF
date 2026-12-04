@@ -24,7 +24,11 @@ def abel(a, alpha):
 
 def profilo(path):
     d = netCDF4.Dataset(path)
-    oc = d["data/occultation"]; hr = d["data/level_1b/high_resolution"]
+    oc = d["data/occultation"]
+    l1b = d["data/level_1b"]
+    # alcuni prodotti hanno solo il profilo diradato ("thinned"): si usa quello, segnandolo
+    grp = "high_resolution" if "high_resolution" in l1b.groups else "thinned"
+    hr = l1b[grp]
     a = np.ma.filled(hr["impact"][:].astype(float), np.nan)
     al = np.ma.filled(hr["bangle"][:].astype(float), np.nan)
     lat = np.ma.filled(hr["lat_tp"][:].astype(float), np.nan); lon = np.ma.filled(hr["lon_tp"][:].astype(float), np.nan)
@@ -34,11 +38,11 @@ def profilo(path):
     d.close()
     ok = np.isfinite(a) & np.isfinite(al) & (al > -0.01) & (al < 0.1) & (a > 6.2e6)
     a, al, lat, lon = a[ok], al[ok], lat[ok], lon[ok]
-    if len(a) < 50: return None
+    if len(a) < 30: return None
     o = np.argsort(a); a, al, lat, lon = a[o], al[o], lat[o], lon[o]
     top = a <= rc + 60_000   # fino a ~60 km di parametro d'impatto
     a, al, lat, lon = a[top], al[top], lat[top], lon[top]
-    if len(a) < 50: return None
+    if len(a) < 30: return None
     n = abel(a, al)
     h = a / n - rc - und      # quota sul livello medio del mare (EGM96)
     N = (n - 1) * 1e6
@@ -56,7 +60,7 @@ def profilo(path):
     # punto tangente più basso
     j = int(np.argmin(h))
     return dict(time=t0.strftime("%Y-%m-%dT%H:%M"), lat=float(lat[j]), lon=float(lon[j]), hmin=hmin,
-                gmin=gmin, zmin=zmin, gnss=gnss,
+                gmin=gmin, zmin=zmin, gnss=gnss + ("" if grp == "high_resolution" else " thinned"),
                 lat2=float(np.nanmean(lat[(h > 0) & (h < 2000)])) if ((h > 0) & (h < 2000)).any() else float(lat[j]),
                 lon2=float(np.nanmean(lon[(h > 0) & (h < 2000)])) if ((h > 0) & (h < 2000)).any() else float(lon[j]),
                 N=grid)

@@ -52,10 +52,10 @@ for p in glob.glob(os.path.join(sys.argv[1], "ro_*.csv.gz")):
     for r in csv.DictReader(gzip.open(p, "rt")):
         try:
             g = float(r["gmin"]) if r["gmin"] else float("nan")
-            prof.append(dict(t=dt.datetime.strptime(r["time"], "%Y-%m-%dT%H:%M"), p=(float(r["lat2"]), float(r["lon2"])),
+            prof.append(dict(thin="thinned" in r.get("gnss", ""), t=dt.datetime.strptime(r["time"], "%Y-%m-%dT%H:%M"), p=(float(r["lat2"]), float(r["lon2"])),
                              g=g, z=float(r["zmin"]) if r["zmin"] else float("nan"), hmin=float(r["hmin"])))
         except (ValueError, KeyError): pass
-print(f"profili Sentinel-6 invertiti: {len(prof)}")
+print(f"profili Sentinel-6 invertiti: {len(prof)} (di cui {sum(x['thin'] for x in prof)} solo diradati)")
 if prof:
     hm = sorted(x["hmin"] for x in prof)
     print(f"quota più bassa raggiunta: mediana {S.median(hm):.0f} m; sotto 500 m nel {sum(h < 500 for h in hm) / len(hm):.0%} dei profili, sotto 1000 m nel {sum(h < 1000 for h in hm) / len(hm):.0%}")
