@@ -1,0 +1,126 @@
+ITM (NTIA) contro il codice originale: uguale
+  ITM caso 1: 163.657 dB (diffrazione, Δh 251 m), NTIA 163.657 dB → ok
+  ITM caso 2: 183.080 dB (troposcatter, Δh 652 m), NTIA 183.080 dB → ok
+  ITM caso 3: 174.448 dB (troposcatter, Δh 230 m), NTIA 174.448 dB → ok
+  ITM caso 4: 216.627 dB (troposcatter, Δh 229 m), NTIA 216.627 dB → ok
+  ITM caso 5: 163.941 dB (diffrazione, Δh 650 m), NTIA 163.941 dB → ok
+Copernicus GLO-30 N40E014: 15124 kB
+GeoTIFF 3600×3600, centro del primo pixel 41.000000 N 14.000000 E, passo 1"×1"
+  JN70CN83CL (circa 60 m): 57.7 m
+  mare a NO di Marina Grande (0): 0.0 m
+  mare a N della stazione (0): 0.0 m
+  pendio del Monte Solaro: 356.0 m
+  pendio del Vesuvio: 1032.3 m
+  file mappato .q16: quote identiche su 12960000 punti
+TINITALY: 3 punti su 4; JN70CN83CL 48.2 m (TINITALY ≈ 48), pendio del Monte Solaro 349 m (Copernicus 356), mare a N 0 m (0), pendio del Vesuvio 968 m (Copernicus 1032)
+tratta JN70CN83CL → JN45ls27tg (Lombardia 722 km): suolo TX 48 m, orizzonti TX 1.5 / RX 3.8 mrad, θ 90.2 mrad, P.452 senza tropo 227.2 dB, ITM 50% 221.0 dB
+  az 325.3°, meccanismo troposcatter, Lpred 227.2 dB, ostacolo TX a 0.0 km, via monte 0
+  distanza 722 km, Lfs 132.8, diffrazione 384.1, scatter 227.2, base 227.2, Prx -140.2 dBm, S/N SSB -2.4 CW 4.6 FT8 -2.4, quota RX 424 m
+tratta JN70CN83CL → JN33qs43wc (Nizza 677 km): suolo TX 48 m, orizzonti TX 17.7 / RX -0.2 mrad, θ 96.2 mrad, P.452 senza tropo 229.9 dB, ITM 50% 291.6 dB
+  az 304.5°, meccanismo troposcatter, Lpred 229.9 dB, ostacolo TX a 0.0 km, via monte 0
+  distanza 668 km, Lfs 132.1, diffrazione 386.6, scatter 229.9, base 229.9, Prx -142.9 dBm, S/N SSB -5.1 CW 1.9 FT8 -5.1, quota RX 484 m
+tratta JN70CN83CL → IM98re20no (Alicante 1300 km): suolo TX 48 m, orizzonti TX 6.8 / RX -1.5 mrad, θ 158.1 mrad, P.452 senza tropo 271.4 dB, ITM 50% 389.1 dB
+  az 263.0°, meccanismo troposcatter, Lpred 271.4 dB, ostacolo TX a 0.7 km, via monte 0
+  distanza 1298 km, Lfs 137.9, diffrazione 695.2, scatter 271.4, base 271.4, Prx -184.4 dBm, S/N SSB -46.6 CW -39.6 FT8 -46.6, quota RX 0 m
+tratta JN70CN83CL → JN11CK (Barcellona JN11CK): suolo TX 48 m, orizzonti TX 6.8 / RX 8.1 mrad, θ 134.2 mrad, P.452 senza tropo 255.5 dB, ITM 50% 407.6 dB
+  az 279.5°, meccanismo troposcatter, Lpred 255.5 dB, ostacolo TX a 0.7 km, via monte 4
+  distanza 1013 km, Lfs 135.7, diffrazione 593.9, scatter 255.5, base 255.5, Prx -168.4 dBm, S/N SSB -30.7 CW -23.7 FT8 -30.7, quota RX 13 m
+    via az 70° 9.0 km quota 440 m JN70EO00CC: tratta1 94.7 conv -61.7 tratta2 246.3 (troposcatter) totale 279.3 dB
+    via az 85° 2.4 km quota 328 m JN70DN13MW: tratta1 83.2 conv -50.2 tratta2 246.6 (troposcatter) totale 279.7 dB
+    via az 55° 23.1 km quota 747 m JN70FQ52AA: tratta1 102.9 conv -62.7 tratta2 245.5 (troposcatter) totale 285.7 dB
+    via az 300° 33.9 km quota 258 m JN60WQ69HW: tratta1 106.2 conv -62.7 tratta2 244.6 (troposcatter) totale 288.2 dB
+tratta JN70CN83CL → JN11JQ36MM (EA3BAX JN11JQ36): suolo TX 48 m, orizzonti TX 6.8 / RX 6.7 mrad, θ 127.4 mrad, P.452 senza tropo 251.1 dB, ITM 50% 544.5 dB
+  az 281.3°, meccanismo troposcatter, Lpred 251.1 dB, ostacolo TX a 0.7 km, via monte 4
+  distanza 967 km, Lfs 135.3, diffrazione 573.4, scatter 251.1, base 251.1, Prx -164.1 dBm, S/N SSB -26.3 CW -19.3 FT8 -26.3, quota RX 50 m
+    via az 70° 9.0 km quota 440 m JN70EO00CC: tratta1 94.7 conv -61.7 tratta2 241.9 (troposcatter) totale 275.0 dB
+    via az 85° 2.4 km quota 328 m JN70DN13MW: tratta1 83.2 conv -50.2 tratta2 242.3 (troposcatter) totale 275.3 dB
+    via az 55° 23.1 km quota 747 m JN70FQ52AA: tratta1 102.9 conv -62.7 tratta2 240.8 (troposcatter) totale 281.1 dB
+    via az 300° 33.9 km quota 258 m JN60WQ69HW: tratta1 106.2 conv -62.7 tratta2 240.2 (troposcatter) totale 283.8 dB
+tratta JN70CN83CL → JN01WK55AA (EA3EDU JN01WK centro): suolo TX 48 m, orizzonti TX 6.8 / RX 16.9 mrad, θ 146.3 mrad, P.452 senza tropo 262.7 dB, ITM 50% 399.7 dB
+  az 279.4°, meccanismo troposcatter, Lpred 262.7 dB, ostacolo TX a 0.7 km, via monte 0
+  distanza 1041 km, Lfs 136.0, diffrazione 593.8, scatter 262.7, base 262.7, Prx -175.6 dBm, S/N SSB -37.8 CW -30.9 FT8 -37.8, quota RX 258 m
+tratta JN70CN83CL → JN64CK40lh (Ravenna): suolo TX 48 m, orizzonti TX 4.1 / RX 3.7 mrad, θ 62.0 mrad, P.452 senza tropo 207.0 dB, ITM 50% 201.1 dB
+  az 339.5°, meccanismo troposcatter, Lpred 207.0 dB, ostacolo TX a 0.0 km, via monte 0
+  distanza 461 km, Lfs 128.9, diffrazione 275.2, scatter 207.0, base 207.0, Prx -120.0 dBm, S/N SSB 17.8 CW 24.8 FT8 17.8, quota RX 3 m
+VESUVIO: azimut 28.7°, 33.6 km; suolo QTH 58 m; angolo cima 26.99 mrad, massimo ostacolo prima 24.67 mrad → cima VISIBILE
+  punto illuminato più alto sulla linea: 33.9 km, 1236 m, JN70FT17HO
+  orizzonte dal Vesuvio (gradi): 0°:-0.3 10°:-0.6 20°:+0.0 30°:-0.9 40°:-0.4 50°:+0.5 60°:+0.4 70°:-0.6 80°:-0.5 90°:-+0.0 100°:+0.2 110°:-0.8 120°:-0.9 130°:-1.0 140°:-0.6 150°:+1.3 160°:+0.0 170°:-1.3 180°:-1.4 190°:-1.4 200°:-1.4 210°:-1.4 220°:-1.4 230°:-1.4 240°:-1.4 250°:-1.4 260°:-1.4 270°:-1.4 280°:-1.4 290°:-1.4 300°:-1.4 310°:-1.0 320°:-1.2 330°:-1.1 340°:-0.6 350°:-1.0
+  VES Firenze: 434 km az dal Vesuvio 322°, orizz. Vesuvio -3.7 mrad, tratta2 218.2 (troposcatter) → via Vesuvio 261.8 dB [solo tratta2 218.2]; diretto az 326° 222.7 dB (troposcatter), orizz. QTH 5.4 mrad → differenza -39.0 dB
+  VES Milano: 682 km az dal Vesuvio 322°, orizz. Vesuvio -3.6 mrad, tratta2 216.5 (troposcatter) → via Vesuvio 260.1 dB [solo tratta2 216.5]; diretto az 325° 221.4 dB (troposcatter), orizz. QTH 0.6 mrad → differenza -38.7 dB
+  VES Venezia: 565 km az dal Vesuvio 342°, orizz. Vesuvio 0.3 mrad, tratta2 210.8 (troposcatter) → via Vesuvio 254.3 dB [solo tratta2 210.8]; diretto az 345° 213.1 dB (troposcatter), orizz. QTH 4.6 mrad → differenza -41.2 dB
+  VES Lubiana: 611 km az dal Vesuvio 1°, orizz. Vesuvio 2.0 mrad, tratta2 230.8 (troposcatter) → via Vesuvio 274.4 dB [solo tratta2 230.8]; diretto az 2° 237.1 dB (troposcatter), orizz. QTH 7.4 mrad → differenza -37.3 dB
+  VES Zagabria: 601 km az dal Vesuvio 12°, orizz. Vesuvio -0.2 mrad, tratta2 214.4 (troposcatter) → via Vesuvio 258.0 dB [solo tratta2 214.4]; diretto az 13° 223.1 dB (troposcatter), orizz. QTH 10.8 mrad → differenza -34.9 dB
+  VES Spalato: 376 km az dal Vesuvio 28°, orizz. Vesuvio -8.6 mrad, tratta2 191.8 (troposcatter) → via Vesuvio 235.4 dB [solo tratta2 191.8]; diretto az 28° 218.3 dB (troposcatter), orizz. QTH 32.2 mrad → differenza -17.1 dB
+  VES Budapest: 862 km az dal Vesuvio 25°, orizz. Vesuvio -3.0 mrad, tratta2 236.8 (troposcatter) → via Vesuvio 280.4 dB [solo tratta2 236.8]; diretto az 25° 251.3 dB (troposcatter), orizz. QTH 17.8 mrad → differenza -29.0 dB
+  VES Belgrado: 692 km az dal Vesuvio 46°, orizz. Vesuvio 3.4 mrad, tratta2 228.8 (troposcatter) → via Vesuvio 272.4 dB [solo tratta2 228.8]; diretto az 45° 238.1 dB (troposcatter), orizz. QTH 14.9 mrad → differenza -34.3 dB
+  VES Tirana: 477 km az dal Vesuvio 81°, orizz. Vesuvio -6.9 mrad, tratta2 202.2 (troposcatter) → via Vesuvio 245.8 dB [solo tratta2 202.2]; diretto az 78° 215.2 dB (troposcatter), orizz. QTH 10.2 mrad → differenza -30.6 dB
+  VES Salonicco: 735 km az dal Vesuvio 89°, orizz. Vesuvio 7.5 mrad, tratta2 233.5 (troposcatter) → via Vesuvio 277.1 dB [solo tratta2 233.5]; diretto az 86° 240.1 dB (troposcatter), orizz. QTH 10.9 mrad → differenza -37.1 dB
+  VES Corfù: 495 km az dal Vesuvio 104°, orizz. Vesuvio 3.6 mrad, tratta2 214.5 (troposcatter) → via Vesuvio 258.1 dB [solo tratta2 214.5]; diretto az 100° 220.5 dB (troposcatter), orizz. QTH 18.0 mrad → differenza -37.5 dB
+  VES Palermo: 281 km az dal Vesuvio 197°, orizz. Vesuvio -17.1 mrad, tratta2 179.3 (troposcatter) → via Vesuvio 222.9 dB [solo tratta2 179.3]; diretto az 196° 191.0 dB (troposcatter), orizz. QTH 6.8 mrad → differenza -31.9 dB
+  VES Malta: 518 km az dal Vesuvio 179°, orizz. Vesuvio -17.1 mrad, tratta2 202.3 (troposcatter) → via Vesuvio 245.9 dB [solo tratta2 202.3]; diretto az 177° 215.2 dB (troposcatter), orizz. QTH 6.8 mrad → differenza -30.7 dB
+  VES Tunisi: 545 km az dal Vesuvio 221°, orizz. Vesuvio -17.1 mrad, tratta2 201.7 (troposcatter) → via Vesuvio 245.3 dB [solo tratta2 201.7]; diretto az 221° 212.6 dB (troposcatter), orizz. QTH 6.8 mrad → differenza -32.6 dB
+  VES Cagliari: 461 km az dal Vesuvio 250°, orizz. Vesuvio -17.1 mrad, tratta2 205.0 (troposcatter) → via Vesuvio 248.6 dB [solo tratta2 205.0]; diretto az 253° 221.9 dB (troposcatter), orizz. QTH 6.8 mrad → differenza -26.6 dB
+  VES Bastia: 464 km az dal Vesuvio 298°, orizz. Vesuvio -14.2 mrad, tratta2 193.0 (troposcatter) → via Vesuvio 236.6 dB [solo tratta2 193.0]; diretto az 303° 212.9 dB (troposcatter), orizz. QTH 16.6 mrad → differenza -23.7 dB
+  VES Marsiglia: 794 km az dal Vesuvio 293°, orizz. Vesuvio -17.1 mrad, tratta2 237.5 (troposcatter) → via Vesuvio 281.1 dB [solo tratta2 237.5]; diretto az 296° 242.9 dB (troposcatter), orizz. QTH -3.6 mrad → differenza -38.1 dB
+  VES Barcellona: 1016 km az dal Vesuvio 278°, orizz. Vesuvio -17.1 mrad, tratta2 236.3 (troposcatter) → via Vesuvio 279.9 dB [solo tratta2 236.3]; diretto az 279° 249.2 dB (troposcatter), orizz. QTH 6.8 mrad → differenza -30.7 dB
+NOMADS: corsa 04/12 06 UTC, 9 file GRIB2, 354 kB, punti 4/4
+NOMADS: 4 serie
+  41,14 quota 21 m, ore 3 (04/12 12), profili validi 3 [NOMADS]
+    prima ora: Ns 304.4 ΔN -41.8 w850 0.003 m/s w700 0.007 vento850 1.7 m/s da 330 T850 5.9 ΔW 57 Misme +0.0 K 298 calo K 7 subs False salita False scirocco False strati 3 guadagno144 0.0
+  41,14.5 quota 236 m, ore 3 (04/12 12), profili validi 3 [NOMADS]
+    prima ora: Ns 288.1 ΔN -37.3 w850 0.002 m/s w700 0.012 vento850 1.1 m/s da 351 T850 5.6 ΔW 28 Misme -2.0 K 288 calo K 9 subs False salita False scirocco False strati 1 guadagno144 -12.0
+  45.5,9 quota 145 m, ore 3 (04/12 12), profili validi 3 [NOMADS]
+    prima ora: Ns 303.6 ΔN -49.3 w850 -0.007 m/s w700 -0.014 vento850 1.7 m/s da 101 T850 5.4 ΔW 134 Misme +5.5 K 300 calo K 11 subs False salita False scirocco False strati 4 guadagno144 5.5
+  40,-5 quota 404 m, ore 3 (04/12 12), profili validi 3 [NOMADS]
+    prima ora: Ns 309.3 ΔN -38.3 w850 -0.012 m/s w700 -0.006 vento850 3.5 m/s da 80 T850 6.6 ΔW 5 Misme -3.5 K 312 calo K 22 subs False salita False scirocco False strati 2 guadagno144 11.5
+  JSON del primo punto (inizio): {"latitude":41,"longitude":14,"elevation":20.5,"source":"nomads","hourly":{"time":["2026-12-04T12:00","2026-12-04T13:00","2026-12-04T14:00"],"surface_pressure":[1029.041,1028.728,1028.414],"temperature_2m":[12.514,12.724,12.692],"relative_humidity_2m":[37.3,40.7,44.7],"wind_speed_10m":[1.525,1.632,1.468],"boundary_layer_height":[375.85,389.447,355.762],"cape":[0,0,0],"temperature_1000hPa":[9.931,10.18,10.262],"relative_humidity_1000hPa":[39.7,43.4,47.5],"temperature_975hPa":[8.554,8.791,8.937],"
+  (NOMADS: 8.8 s)
+NOMADS H050: corsa 04/12 06 UTC, 9 file, 119 kB, punti 4/4
+NOMADS H050: 4 serie
+  41,14 quota 21 m, ore 3 (04/12 12), profili validi 3 [NOMADS H050]
+    prima ora: Ns 304.4 ΔN -41.8 w850 0.003 m/s w700 0.007 vento850 1.7 m/s da 327 T850 5.9 ΔW 57 Misme +0.0 K 298 calo K 7 subs False salita False scirocco False strati 3 guadagno144 0.0
+  41,14.5 quota 236 m, ore 3 (04/12 12), profili validi 3 [NOMADS H050]
+    prima ora: Ns 288.0 ΔN -37.3 w850 0.002 m/s w700 0.012 vento850 1.2 m/s da 347 T850 5.6 ΔW 28 Misme -2.0 K 287 calo K 8 subs False salita False scirocco False strati 1 guadagno144 -12.0
+  45.5,9 quota 145 m, ore 3 (04/12 12), profili validi 3 [NOMADS H050]
+    prima ora: Ns 303.6 ΔN -49.3 w850 -0.007 m/s w700 -0.014 vento850 1.7 m/s da 102 T850 5.4 ΔW 134 Misme +5.5 K 300 calo K 11 subs False salita False scirocco False strati 4 guadagno144 5.6
+  40,-5 quota 404 m, ore 3 (04/12 12), profili validi 3 [NOMADS H050]
+    prima ora: Ns 309.2 ΔN -38.3 w850 -0.012 m/s w700 -0.006 vento850 3.5 m/s da 81 T850 6.6 ΔW 5 Misme -3.5 K 312 calo K 22 subs False salita False scirocco False strati 2 guadagno144 11.5
+  (NOMADS H050: 6.4 s)
+NOMADS D100: corsa 04/12 06 UTC, 9 file, 51 kB, punti 4/4
+NOMADS D100: 4 serie
+  41,14 quota 21 m, ore 3 (04/12 12), profili validi 3 [NOMADS D100]
+    prima ora: Ns 304.4 ΔN -41.8 w850 0.003 m/s w700 0.007 vento850 1.7 m/s da 329 T850 5.9 ΔW 57 Misme +0.1 K 298 calo K 7 subs False salita False scirocco False strati 3 guadagno144 0.1
+  41,14.5 quota 21 m, ore 3 (04/12 12), profili validi 3 [NOMADS D100]
+    prima ora: Ns 304.4 ΔN -41.8 w850 0.003 m/s w700 0.007 vento850 1.7 m/s da 329 T850 5.9 ΔW 57 Misme +0.1 K 298 calo K 7 subs False salita False scirocco False strati 3 guadagno144 0.1
+  45.5,9 quota 130 m, ore 3 (04/12 12), profili validi 3 [NOMADS D100]
+    prima ora: Ns 312.2 ΔN -56.2 w850 -0.007 m/s w700 -0.013 vento850 2.7 m/s da 83 T850 5.9 ΔW 122 Misme +4.6 K 308 calo K 11 subs False salita False scirocco False strati 4 guadagno144 8.2
+  40,-5 quota 404 m, ore 3 (04/12 12), profili validi 3 [NOMADS D100]
+    prima ora: Ns 309.2 ΔN -38.3 w850 -0.012 m/s w700 -0.006 vento850 3.5 m/s da 81 T850 6.6 ΔW 5 Misme -3.5 K 312 calo K 22 subs False salita False scirocco False strati 2 guadagno144 11.5
+  (NOMADS D100: 5.8 s)
+OpenMeteo: 2 serie
+  41,14 quota 0 m, ore 78 (04/12 12), profili validi 78 [Open-Meteo]
+    prima ora: Ns 301.7 ΔN -42.3 w850 0.000 m/s w700 0.010 vento850 1.5 m/s da 340 T850 5.8 ΔW 51 Misme -0.3 K 295 calo K 8 subs False salita False scirocco False strati 3 guadagno144 -1.4
+  41,14.5 quota 269 m, ore 78 (04/12 12), profili validi 78 [Open-Meteo]
+    prima ora: Ns 285.9 ΔN -35.9 w850 0.000 m/s w700 0.010 vento850 1.2 m/s da 354 T850 5.6 ΔW 25 Misme -2.2 K 286 calo K 9 subs False salita False scirocco False strati 1 guadagno144 -1.7
+  (OpenMeteo: 0.2 s)
+IconEu: 2 serie
+  41,14 quota 0 m, ore 78 (04/12 12), profili validi 78 [Open-Meteo]
+    prima ora: Ns 316.2 ΔN -55.3 w850 NaN m/s w700 NaN vento850 3.0 m/s da 320 T850 6.4 ΔW 70 Misme +1.0 K 310 calo K 9 subs False salita False scirocco False strati 5 guadagno144 2.5
+  41,14.5 quota 269 m, ore 78 (04/12 12), profili validi 78 [Open-Meteo]
+    prima ora: Ns 305.6 ΔN -55.7 w850 NaN m/s w700 NaN vento850 3.5 m/s da 339 T850 5.9 ΔW 79 Misme +1.6 K 306 calo K 14 subs False salita False scirocco False strati 3 guadagno144 10.1
+  (IconEu: 0.1 s)
+Ecmwf: 2 serie
+  41,14 quota 0 m, ore 78 (04/12 12), profili validi 78 [Open-Meteo]
+    prima ora: Ns 320.2 ΔN -61.6 w850 0.000 m/s w700 0.000 vento850 2.9 m/s da 347 T850 6.0 ΔW 83 Misme +1.9 K 314 calo K 33 subs False salita False scirocco False strati 2 guadagno144 17.6
+  41,14.5 quota 269 m, ore 78 (04/12 12), profili validi 78 [Open-Meteo]
+    prima ora: Ns 304.5 ΔN -52.9 w850 0.000 m/s w700 0.000 vento850 4.1 m/s da 356 T850 5.7 ΔW 60 Misme +0.3 K 305 calo K 26 subs False salita False scirocco False strati 1 guadagno144 1.3
+  (Ecmwf: 0.0 s)
+IconItalia: 2 serie
+  41,14 quota 0 m, ore 78 (04/12 12), profili validi 61 [Open-Meteo]
+    prima ora: Ns 310.7 ΔN -50.2 w850 -0.010 m/s w700 0.000 vento850 3.4 m/s da 5 T850 5.7 ΔW 63 Misme +0.5 K 304 calo K 15 subs False salita False scirocco False strati 2 guadagno144 0.3
+  41,14.5 quota 269 m, ore 78 (04/12 12), profili validi 61 [Open-Meteo]
+    prima ora: Ns 305.8 ΔN -56.0 w850 -0.010 m/s w700 -0.010 vento850 2.9 m/s da 354 T850 5.3 ΔW 63 Misme +0.5 K 306 calo K 31 subs False salita False scirocco False strati 1 guadagno144 3.3
+  (IconItalia: 0.0 s)
+archivio storico: ERRORE HttpRequestException: The SSL connection could not be established, see inner exception.
+ESITO: 1 prove non riuscite
+codice di uscita: 1
