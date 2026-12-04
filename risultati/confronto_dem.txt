@@ -1,0 +1,26 @@
+quota del terreno nel punto stazione, Copernicus: 57.7 m
+quota del terreno nel punto stazione, SRTM1: 54.0 m
+quota del terreno nel punto stazione, TINITALY: 48.0 m
+
+differenze di quota sui punti di terra entro 60 km (m): media / mediana / scarto quadratico / 95° percentile assoluto
+  Copernicus − TINITALY: +2.1 / +1.4 / 10.8 / 17.4  (208543 punti)
+  SRTM1 − TINITALY: +1.9 / +0.7 / 11.0 / 17.6  (208543 punti)
+  Copernicus − SRTM1: +0.2 / +0.5 / 7.0 / 10.7  (209613 punti)
+
+orizzonte (gradi, k = 4/3): differenza rispetto a TINITALY
+  Copernicus: media +0.16°, scarto quadratico 1.21°, massimo 3.74° (azimut 201°)
+  SRTM1: media +1.76°, scarto quadratico 2.26°, massimo 6.45° (azimut 198°)
+
+orizzonte per settori di 30° (gradi): azimut  TINITALY  Copernicus  SRTM1
+    0- 29°    1.93    1.95    7.20
+   30- 59°    2.41    2.40    6.49
+   60- 89°    6.34    6.37    6.27
+   90-119°    9.66   10.18   10.05
+  120-149°    7.67    8.72    8.79
+  150-179°   10.13   12.54   12.45
+  180-209°   30.15   27.40   29.91
+  210-239°   29.99   28.69   31.26
+  240-269°   31.19   29.71   31.45
+  270-299°   26.56   24.55   27.09
+  300-329°    1.01    1.00    2.99
+  330-359°    0.56    0.57    2.94
