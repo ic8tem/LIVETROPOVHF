@@ -22,7 +22,7 @@ public sealed class Srtm
     public const string SourceName = "Copernicus GLO-30";
 
     /// <summary>Riquadro in memoria: quote in metri (interi), griglia e posizione dei centri dei pixel.</summary>
-    sealed class Grid : IDisposable
+    internal sealed class Grid : IDisposable
     {
         public short[] D; public int W, H;
         public double Lon0, Lat0, Dx, Dy;   // centro del pixel (0,0) e passo in gradi
@@ -73,6 +73,16 @@ public sealed class Srtm
         }
         catch { mmf.Dispose(); throw; }
     }
+
+    // 1.7.1: accesso per TINITALY (stesso formato su disco, quote in metri su griglia UTM)
+    internal static Grid OpenQ16File(string path, string from) { var g = OpenQ16(path); g.From = from; return g; }
+    internal static void WriteQ16File(string path, Grid g) => WriteQ16(path, g);
+    internal static Grid ReadGeoTiffPublic(byte[] b) => ReadGeoTiff(b);
+
+    /// <summary>1.7.1: stazioni della tratta: entro Tinitaly.NearKm da queste, in Italia, le quote vengono da TINITALY (10 m).</summary>
+    public IList<LatLon> Near;
+    Tinitaly _tin;
+    public int TinitalyPoints;
 
     readonly HttpClient _http;
     readonly Dictionary<string, Grid> _tiles = new();
@@ -386,10 +396,18 @@ public sealed class Srtm
             done++;
             Progress?.Invoke($"terreno: {done} / {groups.Count} riquadri");
         }
+        TinitalyPoints = 0;
+        if (Tinitaly.Use && Near != null && Near.Count > 0)
+        {
+            _tin ??= new Tinitaly(_http);
+            _tin.Progress = Progress;
+            TinitalyPoints = await _tin.Refine(pts, h, Near, ct);
+        }
         return (h, ok);
     }
 
     public async Task<double> Height(LatLon p, CancellationToken ct) => (await Heights(new[] { p }, ct)).h[0];
+    internal (double[] h, bool[] ok) HeightsAsyncForTest(IList<LatLon> pts) => Heights(pts, CancellationToken.None).GetAwaiter().GetResult();
 
     /// <summary>Prova del lettore (riga di comando, CI): quote in punti noti.</summary>
     public static string SelfTest(byte[] tif, IEnumerable<(string name, double lat, double lon)> pts)
