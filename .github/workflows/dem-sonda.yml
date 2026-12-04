@@ -1,0 +1,18 @@
+name: dem-sonda
+on:
+  push:
+    branches: [privato]
+    paths: ['.github/workflows/dem-sonda.yml']
+permissions: { contents: read }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo apt-get -qq install -y gdal-bin > /dev/null
+      - run: |
+          for t in w45090 e45010 w45010; do
+            curl -fsSL -o $t.zip "https://tinitaly.pi.ingv.it/data_1.1/${t}_s10/${t}_s10.zip"; ls -la $t.zip; unzip -l $t.zip
+            unzip -oq $t.zip; f=$(ls ${t}*.tif 2>/dev/null | head -1); [ -z "$f" ] && f=$(find . -name "${t}*.tif" | head -1)
+            gdalinfo "$f" | grep -E "Size is|Origin|Pixel Size|Upper Left|Lower Right|Type=|COMPRESS|NoData|PREDICTOR|Block|UTM|EPSG|INTERLEAVE|TILED" | head -20
+            tiffdump "$f" 2>/dev/null | head -5
+          done
