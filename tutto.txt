@@ -1,0 +1,6 @@
+  Determining projects to restore...
+  Restored D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\TropoVHF.csproj (in 13.87 sec).
+D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\Forecast\SourceTest.cs(41,17): error CS0136: A local or parameter named 'pts' cannot be declared in this scope because that name is used in an enclosing local scope to define a local or parameter [D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\TropoVHF.csproj]
+D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\Forecast\Radiosonde.cs(176,43): warning CS0649: Field 'Radiosonde.Lv.N' is never assigned to, and will always have its default value 0 [D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\TropoVHF.csproj]
+D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\Ui\MainWindow.Forecast.cs(37,18): warning CS0414: The field 'MainWindow._fcPath' is assigned but its value is never used [D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\TropoVHF.csproj]
+D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\Core\Updater.cs(173,19): warning CA1416: This call site is reachable on: 'Windows' 10.0.17763.0 and later. 'File.SetUnixFileMode(string, UnixFileMode)' is unsupported on: 'windows' all versions. (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1416) [D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\TropoVHF.csproj]

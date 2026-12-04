@@ -1,0 +1,1 @@
+D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\Forecast\SourceTest.cs(41,17): error CS0136: A local or parameter named 'pts' cannot be declared in this scope because that name is used in an enclosing local scope to define a local or parameter [D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\TropoVHF.csproj]
