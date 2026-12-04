@@ -1,0 +1,30 @@
+name: eumetsat-sonda
+# prova di accesso al Data Store EUMETSAT (API v2, EUMDAC 4) e ricerca delle collezioni utili; nessun download
+on:
+  push:
+    branches: [privato]
+    paths: ['.github/workflows/eumetsat-sonda.yml']
+permissions:
+  contents: read
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EUMDAC_USER: ${{ secrets.EUMETSAT_USER || secrets.EUMETSAT_USERNAME || secrets.EUMDAC_USER || secrets.EUMETSAT_UTENTE || secrets.EUMETSAT_LOGIN || secrets.EUMETSAT_ID }}
+      EUMDAC_PW: ${{ secrets.EUMETSAT_PASSWORD || secrets.EUMETSAT_PW || secrets.EUMETSAT_PWD || secrets.EUMDAC_PW || secrets.EUMETSAT_PASS }}
+    steps:
+      - name: Segreti presenti (solo sì/no)
+        run: |
+          [ -n "$EUMDAC_USER" ] && echo "utente: presente" || echo "utente: MANCANTE"
+          [ -n "$EUMDAC_PW" ] && echo "password: presente" || echo "password: MANCANTE"
+      - run: pip install -q eumdac==4.0.0
+      - name: Autenticazione (uscita nascosta)
+        run: eumdac auth > /dev/null 2>&1 && echo "accesso riuscito" || echo "accesso NON riuscito"
+      - name: Collezioni utili
+        run: |
+          eumdac describe > coll.txt 2>&1 || true
+          echo "collezioni nel catalogo: $(wc -l < coll.txt)"
+          grep -iE "GRAS|occultation|ROM SAF|radio occ|refractiv" coll.txt || echo "(nessuna occultazione)"
+          echo ---; grep -iE "sea surface temperature|SST" coll.txt | head -15
+          echo ---; grep -iE "lightning| LI " coll.txt | head -10
