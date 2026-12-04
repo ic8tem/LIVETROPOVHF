@@ -6,7 +6,7 @@ name: privato
 on:
   push:
     branches: [ privato ]
-    paths-ignore: [ 'tools/validazione-notturna.txt', '.github/workflows/validazione-dicembre.yml', '.github/workflows/eumetsat*.yml', 'tools/eumetsat/**' ]
+    paths-ignore: [ 'tools/validazione-notturna.txt', '.github/workflows/validazione-dicembre.yml', '.github/workflows/eumetsat*.yml', 'tools/eumetsat/**', '.github/workflows/dem-*.yml', 'tools/dem/**' ]
   workflow_dispatch:
 
 permissions:
