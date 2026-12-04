@@ -1,0 +1,16 @@
+name: eumetsat-guarda
+on:
+  push:
+    branches: [privato]
+    paths: ['.github/workflows/eumetsat-guarda.yml']
+permissions: { contents: read, actions: read }
+jobs:
+  g:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dati, pattern: 'ro-*', merge-multiple: true, run-id: 47328306484, github-token: '${{ github.token }}' }
+      - run: |
+          ls -la dati
+          for f in dati/*.gz; do echo "== $f"; zcat $f | cut -d, -f1-9 | head -4; done | head -40
+          zcat dati/*.gz | cut -d, -f1,4,5 | grep -v time | awk -F, '{print substr($1,1,7)}' | sort | uniq -c
