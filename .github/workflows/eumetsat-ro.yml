@@ -1,0 +1,36 @@
+name: eumetsat-ro
+# Studio delle occultazioni Sentinel-6 sul Mediterraneo (EUMETSAT Data Store, API v2) per i condotti
+on:
+  push:
+    branches: [privato]
+    paths: ['.github/workflows/eumetsat-ro.yml', 'tools/eumetsat/**']
+permissions:
+  contents: read
+jobs:
+  struttura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EUMDAC_USER: ${{ secrets.EUMETSAT_USER || secrets.EUMETSAT_USERNAME || secrets.EUMDAC_USER || secrets.EUMETSAT_UTENTE || secrets.EUMETSAT_LOGIN || secrets.EUMETSAT_ID }}
+      EUMDAC_PW: ${{ secrets.EUMETSAT_PASSWORD || secrets.EUMETSAT_PW || secrets.EUMETSAT_PWD || secrets.EUMDAC_PW || secrets.EUMETSAT_PASS }}
+    steps:
+      - run: pip install -q eumdac==4.0.0 netCDF4 numpy
+      - run: eumdac auth > /dev/null 2>&1 && echo "accesso riuscito"
+      - name: Un profilo
+        run: |
+          mkdir -p ro && cd ro
+          p=$(eumdac search -c EO:EUM:DAT:0853 -s 2022-04-13T21:00 -e 2022-04-13T23:59 --bbox -6 30 36 46 --limit 1 2>/dev/null | head -1)
+          echo "prodotto: $p"
+          eumdac download -c EO:EUM:DAT:0853 -p "$p" -o . > /dev/null 2>&1; find . -type f | head; du -sh .
+          f=$(find . -type f \( -name '*.zip' -o -name '*.SEN6' \) | head -1); [ -n "$f" ] && (unzip -oq "$f" 2>/dev/null || true)
+          find . -type f | head -20
+          for n in $(find . -name '*.nc' | head -2); do python3 -c "
+          import netCDF4 as N, sys
+          d=N.Dataset(sys.argv[1])
+          def show(g, pre=''):
+              print(pre+'GRUPPO', g.path, {k: g.dimensions[k].size for k in g.dimensions})
+              for v in g.variables.values(): print(pre+'  ', v.name, v.dimensions, getattr(v,'units',''), (getattr(v,'long_name','') or '')[:60])
+              for a in list(g.ncattrs())[:15]: print(pre+'   @', a, str(g.getncattr(a))[:80])
+              for s in g.groups.values(): show(s, pre+'  ')
+          show(d)
+          " $n; done
