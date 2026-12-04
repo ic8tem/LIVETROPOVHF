@@ -4,6 +4,9 @@ Le versioni 0.x sono beta: compilate dall'autore per prova, non pubblicate come 
 Numerazione: la cifra centrale sale con le funzioni nuove, l'ultima con le sole correzioni.
 Fino alla 0.3.0 il programma si chiamava "Previsione Tropo VHF" (TropoVHF).
 
+## 1.7.1 — 04/12/2026
+- Terreno: entro 60 km da ciascuna stazione, in Italia, le quote vengono da TINITALY 1.1 dell'INGV (celle di 10 m, CC BY 4.0); altrove resta Copernicus GLO-30, il modello predefinito in tutto il mondo. Confronto da Capri sull'orizzonte di 360°: Copernicus si discosta da TINITALY di 0,16° in media, SRTM di 1,76° (orizzonte falso di 2–7° verso nord). Casella «Terreno TINITALY 10 m in Italia» nei Dettagli, accesa di base (manuale delle previsioni, § «Fonte del terreno»).
+
 ## 1.7.0 — 03/12/2026
 - Previsioni, probabilità di condotto dai radiosondaggi: un modello statistico (alberi di decisione) addestrato su 13 297 radiosondaggi di 22 stazioni del Mediterraneo confrontati con il GFS d'archivio stima, in ogni punto, la probabilità di un condotto nei primi 500 m, al suolo e sopraelevato. Guarda temperatura e umidità al suolo, inversione e salto di umidità fino al primo livello del modello, differenza fra aria e superficie, vento e ora. Riconosce i condotti delle radiosonde molto meglio del solo gradiente del GFS (AUC 0,78 contro 0,58; 0,83 per i condotti sopraelevati), anche dove non ci sono radiosonde. Nuova riga «Probabilità di condotto» nel risultato di tratta (manuale § 9 sexies).
 - La probabilità può entrare anche nel guadagno: fino a +4 dB sopra la frequenza climatologica (34%), fino a −2 dB sotto, quando il profilo non risolve un condotto per la banda. La casella «Probabilità di condotto nel guadagno (prova)» è spenta di base perché sui collegamenti di validazione di aprile 2022 non ha migliorato la previsione.

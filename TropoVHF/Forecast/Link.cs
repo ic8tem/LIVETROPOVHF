@@ -310,12 +310,14 @@ public static class LinkCalc
         double step = Math.Max(0.03, Math.Min(0.25, r.DistKm / 4000));      // 30 m fino a 120 km, poi più largo
         var pts = PathPoints(tx.Pos, rx.Pos, step, out var dist);
         r.Times.Lap("preparazione");
+        srtm.Near = new[] { tx.Pos, rx.Pos };   // 1.7.1: TINITALY (10 m) vicino alle stazioni in Italia
         var (h, ok) = await srtm.Heights(pts, ct);
         r.Times.Lap("terreno DEM 30 m");
         r.TilesMissing = srtm.Missing;
         {
             int imax = 0; for (int i = 1; i < h.Length; i++) if (h[i] > h[imax]) imax = i;
-            CalcLog.W($"profilo DEM 30 m: {pts.Count} punti ogni {step * 1000:0} m; suolo TX {h[0]:0.0} m, suolo RX {h[h.Length - 1]:0.0} m; quota massima {h[imax]:0} m a {dist[imax]:0.0} km; punti senza riquadro {ok.Count(x => !x)}");
+            CalcLog.W($"profilo DEM 30 m: {pts.Count} punti ogni {step * 1000:0} m; suolo TX {h[0]:0.0} m, suolo RX {h[h.Length - 1]:0.0} m; quota massima {h[imax]:0} m a {dist[imax]:0.0} km; punti senza riquadro {ok.Count(x => !x)}" +
+                      (srtm.TinitalyPoints > 0 ? $"; {srtm.TinitalyPoints} punti da TINITALY 10 m (entro {Tinitaly.NearKm:0} km dalle stazioni)" : ""));
         }
         r.DistAlong = dist; r.Terrain = h;
         tx.GroundM = h[0]; rx.GroundM = h[h.Length - 1];

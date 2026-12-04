@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using TropoVHF.Core;
 
@@ -30,9 +30,22 @@ public static class SourceTest
             var tif = hc.GetByteArrayAsync(cu).GetAwaiter().GetResult();
             W("Copernicus GLO-30 N40E014: " + tif.Length / 1024 + " kB");
             W(Srtm.SelfTest(tif, new[] { ("JN70CN83CL (circa 60 m)", 40.55616, 14.23420), ("mare a NO di Marina Grande (0)", 40.5617, 14.2290),
-                ("mare a N della stazione (0)", 40.5650, 14.2342), ("Monte Solaro (589 m)", 40.5486, 14.2208), ("Vesuvio (circa 1280 m)", 40.8213, 14.4261) }).TrimEnd());
+                ("mare a N della stazione (0)", 40.5650, 14.2342), ("pendio del Monte Solaro", 40.5486, 14.2208), ("pendio del Vesuvio", 40.8213, 14.4261) }).TrimEnd());
         }
         catch (Exception ex) { W("Copernicus: prova non riuscita: " + ex.Message); fails++; }
+        // 1.7.1: TINITALY (10 m) attorno a Capri: tessera w45090, quote note
+        try
+        {
+            var srtmT = new Srtm(new HttpClient { Timeout = TimeSpan.FromSeconds(600) });
+            LocatorX.TryParse("JN70CN83CL", out var cp);
+            var tpts = new List<LatLon> { cp, new LatLon(40.5486, 14.2208), new LatLon(40.5650, 14.2342), new LatLon(40.8213, 14.4261) };
+            srtmT.Near = new[] { cp };
+            var (hh, _) = srtmT.HeightsAsyncForTest(tpts);
+            W($"TINITALY: {srtmT.TinitalyPoints} punti su {tpts.Count}; JN70CN83CL {hh[0]:0.0} m (TINITALY ≈ 48), pendio del Monte Solaro {hh[1]:0} m (Copernicus 356), mare a N {hh[2]:0} m (0), pendio del Vesuvio {hh[3]:0} m (Copernicus 1032)");
+            // Claude: i punti di prova non sono le cime ma i pendii; si confronta con Copernicus (stessi punti)
+            if (srtmT.TinitalyPoints < 3 || Math.Abs(hh[0] - 48) > 8 || Math.Abs(hh[1] - 356) > 40 || Math.Abs(hh[2]) > 5 || Math.Abs(hh[3] - 1032) > 120) fails++;
+        }
+        catch (Exception ex) { W("TINITALY: prova non riuscita: " + ex.Message); fails++; }
         // tratta di prova dalla stazione dell'autore (atmosfera normale, senza previsione): orizzonti e perdite col nuovo terreno
         try
         {

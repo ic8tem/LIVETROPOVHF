@@ -38,6 +38,7 @@ public static class FcDetails
         new(2, "fc_seaair", "Contrasto aria-mare", "Air-sea contrast", 1),
         new(2, "fc_deepwx", "Meteo approfondito (ICON/AROME, METAR)", "Detailed weather (ICON/AROME, METAR)", 1),
         new(2, "fc_ductstat", "Probabilità di condotto nel guadagno (prova)", "Duct probability in the gain (trial)", 2),
+        new(2, "fc_tinitaly", "Terreno TINITALY 10 m in Italia", "TINITALY 10 m terrain in Italy", 1),
         new(2, "fc_nowcast", "Media con gli spot (corridoi)", "Blend with spots (corridors)", 0),
         new(2, "aprs_on", "Salti APRS 2 m e LoRa", "APRS hops 2 m and LoRa", 1),
         new(2, "fmdx_on", "Ricezioni FM-DX (webserver)", "FM-DX receptions (webservers)", 1),
@@ -55,7 +56,7 @@ public static class FcDetails
     /// <summary>Valori di partenza quando l'impostazione non c'è ancora (gli stessi di prima del riquadro).</summary>
     public static bool Default(string key) => key switch
     {
-        "fc_show_corr" or "fc_show_los" or "fc_flat" or "fc_log" or "fc_corr" or "fc_seaair" or "fc_deepwx" or "fc_nowcast" or "aprs_on" or "fmdx_on" => true,
+        "fc_show_corr" or "fc_show_los" or "fc_flat" or "fc_log" or "fc_corr" or "fc_seaair" or "fc_deepwx" or "fc_tinitaly" or "fc_nowcast" or "aprs_on" or "fmdx_on" => true,
         _ => false
     };
 }

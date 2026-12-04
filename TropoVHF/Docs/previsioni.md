@@ -174,6 +174,15 @@ Il profilo della tratta si campiona su Copernicus GLO-30 ogni 30 m (più largo o
 
 **Fonte del terreno (dalla 1.3.2).** Le quote vengono da Copernicus DEM GLO-30 [3]: 1 secondo d'arco, il mare vale 0 e la costa è netta. Fino alla 1.3.1 il programma usava i riquadri Terrain Tiles «skadi» di AWS. Vicino alla costa quei riquadri mescolano l'SRTM con dati del fondale a bassa risoluzione e spalmano la quota dell'isola sul mare: attorno a Capri creano un anello fantasma di 80–100 m fra 0,5 e 1 km dalla riva. Il 21 novembre 2026 IC8TEM ha segnalato un orizzonte inesistente verso nord-ovest; il confronto punto per punto con Copernicus l'ha confermato (94 m in mare a nord-ovest di Marina Grande contro 0). Quell'orizzonte falso, di +2,6°, costava circa 26 dB di troposcatter alle stazioni costiere. I riquadri skadi restano solo come riserva quando Copernicus non risponde. I riquadri Copernicus pesano 15–30 MB e si scaricano una volta sola; quelli di solo mare non esistono e valgono 0.
 
+**TINITALY vicino alle stazioni in Italia (dalla 1.7.1).** Entro 60 km da ciascuna stazione, e solo in Italia, le quote vengono da TINITALY 1.1 dell'INGV, con celle di 10 m e licenza CC BY 4.0 (Tarquini e altri, 2023). Oltre i 60 km, o dove TINITALY non ha la cella, resta Copernicus. Il confronto è stato fatto da Capri (JN70CN83CL, antenna a 62 m), sull'orizzonte di 360° entro 60 km con k = 4/3, prendendo TINITALY come riferimento:
+
+| Modello | Scarto medio dell'orizzonte | Scarto quadratico |
+| --- | --- | --- |
+| Copernicus GLO-30 | +0,16° | 1,2° |
+| SRTM1 (skadi) | +1,76° | 2,3° |
+
+Verso nord e nord-ovest SRTM mette un orizzonte falso di 2–7°, mentre Copernicus e TINITALY danno 0–2°. Le quote del terreno differiscono di circa 11 m in scarto quadratico per entrambi. Copernicus resta quindi il modello predefinito in tutto il mondo; TINITALY affina l'orizzonte dove c'è, soprattutto su coste e isole. Le tessere TINITALY sono di 50 × 50 km in UTM fuso 32 e pesano 20–90 MB compresse; si scaricano una volta sola e restano in Dati/TINITALY. La casella «Terreno TINITALY 10 m in Italia» nei Dettagli, accesa di base, le esclude.
+
 - Spazio libero: Lfs = 92,44 + 20 log f(GHz) + 20 log d(km) [8].
 - Diffrazione: metodo di Bullington sul profilo reale più la correzione di terra sferica delta-Bullington di ITU-R P.452-16 § 4.2 [6], con la perdita sferica di ITU-R P.526 [9].
 - Prima zona di Fresnel: raggio √(λ·d1·d2/d); libera se il terreno lascia almeno 0,6 del raggio. Per ogni ostacolo si mostrano il parametro ν e la perdita J(ν) del bordo a coltello [9].
