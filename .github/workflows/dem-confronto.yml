@@ -1,0 +1,32 @@
+name: dem-confronto
+# Confronto dei modelli del terreno da Capri: Copernicus GLO-30, SRTM1, TINITALY 1.1 (INGV, CC BY 4.0)
+on:
+  push:
+    branches: [privato]
+    paths: ['.github/workflows/dem-confronto.yml', 'tools/dem/**']
+permissions:
+  contents: write
+jobs:
+  confronto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/dem }
+      - run: pip install -q rasterio numpy matplotlib
+      - name: TINITALY 1.1 intorno a Capri (tessere da 50 km)
+        run: |
+          mkdir -p tin && cd tin
+          for t in w45080 w45085 w45090 w45095 w45010 w45580 w45585 w45590 w45595 w45510 w44510; do
+            curl -fsSL -A "LIVETROPOVHF-dem/1.0" -o $t.zip "https://tinitaly.pi.ingv.it/data_1.1/${t}_s10/${t}_s10.zip" && unzip -oq $t.zip && rm $t.zip || echo "tessera $t non scaricata"
+          done
+          find . -name "*.tif" | wc -l
+      - name: Confronto
+        run: python3 tools/dem/confronto_dem.py JN70CN83CL 62 60 tin out
+      - name: Risultati nel ramo dem-confronto
+        run: |
+          git config user.name IC8TEM; git config user.email ic8tem@users.noreply.github.com
+          git fetch -q origin dem-confronto 2>/dev/null && git checkout -q -B dem-confronto origin/dem-confronto || git checkout -q --orphan dem-confronto
+          git rm -rq --cached . 2>/dev/null || true
+          mkdir -p risultati && cp out/confronto_dem.txt out/orizzonte.csv out/orizzonte.png risultati/
+          git add risultati && git commit -qm "Confronto dei modelli del terreno da JN70CN83CL" && git push -q origin dem-confronto
