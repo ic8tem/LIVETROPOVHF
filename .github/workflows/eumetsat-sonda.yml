@@ -21,10 +21,15 @@ jobs:
       - run: pip install -q eumdac==4.0.0
       - name: Autenticazione (uscita nascosta)
         run: eumdac auth > /dev/null 2>&1 && echo "accesso riuscito" || echo "accesso NON riuscito"
-      - name: Collezioni utili
+      - name: Occultazioni sul Mediterraneo nei giorni di validazione
         run: |
           eumdac describe > coll.txt 2>&1 || true
-          echo "collezioni nel catalogo: $(wc -l < coll.txt)"
-          grep -iE "GRAS|occultation|ROM SAF|radio occ|refractiv" coll.txt || echo "(nessuna occultazione)"
-          echo ---; grep -iE "sea surface temperature|SST" coll.txt | head -15
-          echo ---; grep -iE "lightning| LI " coll.txt | head -10
+          grep -iE "GNSS|GRAS|Metop.*(atmospher|sound)" coll.txt | head -10
+          for c in EO:EUM:DAT:0853 EO:EUM:DAT:0374 $(grep -iE "GRAS[^-]" coll.txt | grep -v GRAS-2 | cut -d' ' -f1); do
+            echo "== $c"
+            for d in 2022-04-13 2021-12-30; do
+              n=$(eumdac search -c $c -s ${d}T00:00 -e ${d}T23:59 --bbox -6 30 36 46 --limit 500 2>/dev/null | wc -l)
+              echo "  $d Mediterraneo: $n prodotti"
+            done
+            eumdac search -c $c -s 2022-04-13T00:00 -e 2022-04-13T23:59 --bbox -6 30 36 46 --limit 3 2>&1 | head -3
+          done
