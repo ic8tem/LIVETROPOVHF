@@ -38,10 +38,10 @@ public static class SourceTest
         {
             var srtmT = new Srtm(new HttpClient { Timeout = TimeSpan.FromSeconds(600) });
             LocatorX.TryParse("JN70CN83CL", out var cp);
-            var pts = new List<LatLon> { cp, new LatLon(40.5486, 14.2208), new LatLon(40.5650, 14.2342), new LatLon(40.8213, 14.4261) };
+            var tpts = new List<LatLon> { cp, new LatLon(40.5486, 14.2208), new LatLon(40.5650, 14.2342), new LatLon(40.8213, 14.4261) };
             srtmT.Near = new[] { cp };
-            var (hh, _) = srtmT.HeightsAsyncForTest(pts);
-            W($"TINITALY: {srtmT.TinitalyPoints} punti su {pts.Count}; JN70CN83CL {hh[0]:0.0} m (TINITALY ≈ 48), Monte Solaro {hh[1]:0} m (589), mare a N {hh[2]:0} m (0), Vesuvio {hh[3]:0} m (≈ 1280)");
+            var (hh, _) = srtmT.HeightsAsyncForTest(tpts);
+            W($"TINITALY: {srtmT.TinitalyPoints} punti su {tpts.Count}; JN70CN83CL {hh[0]:0.0} m (TINITALY ≈ 48), Monte Solaro {hh[1]:0} m (589), mare a N {hh[2]:0} m (0), Vesuvio {hh[3]:0} m (≈ 1280)");
             if (srtmT.TinitalyPoints < 3 || Math.Abs(hh[1] - 589) > 25) fails++;
         }
         catch (Exception ex) { W("TINITALY: prova non riuscita: " + ex.Message); fails++; }
