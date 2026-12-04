@@ -1,5 +1,5 @@
 name: eumetsat-ro
-# Studio delle occultazioni Sentinel-6 sul Mediterraneo (EUMETSAT Data Store, API v2) contro i QSO di validazione
+# Studio delle occultazioni Sentinel-6 sul Mediterraneo (EUMETSAT Data Store, API v2) contro i QSO di validazione (v2: anche profili diradati)
 on:
   push:
     branches: [privato]
