@@ -4,7 +4,7 @@ Le versioni 0.x sono beta: compilate dall'autore per prova, non pubblicate come 
 Numerazione: la cifra centrale sale con le funzioni nuove, l'ultima con le sole correzioni.
 Fino alla 0.3.0 il programma si chiamava "Previsione Tropo VHF" (TropoVHF).
 
-## 1.7.2 — in preparazione
+## 1.7.2 — 06/12/2026
 - Previsioni, colonna d'aria: nuovo riquadro nei Dettagli. Sulla mappa, curve al livello di pressione scelto (suolo, 1000–500 hPa) del gradiente di N, della temperatura, dell'umidità o di N; sotto, il profilo verticale (N e M, temperatura e rugiada, umidità) della cella alla tua stazione o al punto cliccato, con gli strati di super-rifrazione e di condotto evidenziati (manuale delle previsioni, § 5 bis).
 
 ## 1.7.1 — 04/12/2026
