@@ -1,0 +1,5 @@
+D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\Ui\ForecastShared.cs(1100,43): error CS0117: 'OwnForecast' does not contain a definition for 'PLevels' [D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\TropoVHF.csproj]
+D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\Ui\ForecastShared.cs(1106,97): error CS0117: 'OwnForecast' does not contain a definition for 'PLevels' [D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\TropoVHF.csproj]
+D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\Ui\ForecastShared.cs(1113,33): error CS0117: 'OwnForecast' does not contain a definition for 'PLevels' [D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\TropoVHF.csproj]
+D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\Ui\ForecastShared.cs(1214,57): error CS0117: 'OwnForecast' does not contain a definition for 'PLevels' [D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\TropoVHF.csproj]
+D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\Ui\ForecastShared.cs(1263,36): error CS0117: 'OwnForecast' does not contain a definition for 'PLevels' [D:\a\LIVETROPOVHF\LIVETROPOVHF\TropoVHF\TropoVHF.csproj]
