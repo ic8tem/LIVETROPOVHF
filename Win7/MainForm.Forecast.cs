@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Windows.Forms;
 using TropoVHF.Core;
 using TropoVHF.Forecast;
@@ -362,7 +362,40 @@ public sealed partial class MainForm
                 Add(col, r);
             }
         }
+        FcColumnCard(col);
         return col;
+    }
+
+    // Claude: 1.7.2, colonna d'aria per livello di pressione (richiesta dell'utente, 06/12/2026)
+    AirColumnView _fcColumn;
+    AC.ControlHost _fcColumnHost;
+
+    void FcColumnCard(TableLayoutPanel col)
+    {
+        Add(col, Lbl(L("Colonna d'aria", "Air column"), 10f, _th.Text, true));
+        var cb = Chk(L("Campo in quota sulla mappa", "Upper-level field on the map"), _st.S.GetBool("fc_ov_lev", false), v => { _st.S.SetBool("fc_ov_lev", v); _st.Dirty = true; _fcMap?.InvalidateVisual(); });
+        _fcTips.SetToolTip(cb, AirColumn.MapHelp);
+        Add(col, cb);
+        Add(col, Combo(AirColumn.Quantities, AirColumn.Qty(_st), 265, i => { _st.S.SetInt("fc_lev_q", i); _st.Dirty = true; _fcMap?.InvalidateVisual(); }));
+        Add(col, Combo(AirColumn.LevelNames, AirColumn.Lev(_st), 265, i => { _st.S.SetInt("fc_lev_i", i); _st.Dirty = true; _fcMap?.InvalidateVisual(); _fcColumn?.InvalidateVisual(); }));
+        Add(col, Combo(new[] { L("Profilo: mia stazione", "Profile: my station"), L("Profilo: punto sulla mappa", "Profile: map point") }, Math.Clamp(_st.S.GetInt("fc_lev_pt", 1), 0, 1), 265,
+            i => { _st.S.SetInt("fc_lev_pt", i); _st.Dirty = true; _fcColumn?.InvalidateVisual(); }));
+        _fcColumn = new AirColumnView { Th = _th, Sel = () => AirColumn.Lev(_st), Source = FcColumnSource };
+        _fcColumnHost = new AC.ControlHost(_fcColumn) { Height = 300, Width = 265, BackColor = C(_th.Panel), Margin = new Padding(0, 4, 0, 4) };
+        _fcTips.SetToolTip(_fcColumnHost, AirColumn.ViewHelp);
+        Add(col, _fcColumnHost);
+        if (_fcPaint != null) _fcPaint.ColumnRedrawn += () => Ui(() => _fcColumn?.InvalidateVisual());
+    }
+
+    (ProfileResult p, string where) FcColumnSource()
+    {
+        bool mine = _st.S.GetInt("fc_lev_pt", 1) == 0;
+        string loc = mine ? _fcTxLoc?.Text : _fcRxLoc?.Text;
+        if (string.IsNullOrWhiteSpace(loc) || !LocatorX.TryParse(loc.Trim(), out var ll) || _own == null || !_own.HasData) return (null, "");
+        var t = FcTime;
+        var pr = _own.At(ll.Lat, ll.Lon, t);
+        if (pr == null) return (null, "");
+        return (pr, $"{loc.Trim().ToUpperInvariant()} · {t:dd/MM HH}:00 UTC · " + L("suolo del modello", "model ground") + $" {pr.Elev:0} m");
     }
 
     void FcApplyDetail(string key, bool v)

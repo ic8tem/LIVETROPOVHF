@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -490,7 +490,57 @@ public sealed partial class MainWindow
             }
             col.Children.Add(Card(sp, new Thickness(0)));
         }
+        col.Children.Add(Card(FcColumnCard(), new Thickness(0)));
         return col;
+    }
+
+    // Claude: 1.7.2, colonna d'aria per livello di pressione (richiesta dell'utente, 06/12/2026)
+    AirColumnView _fcColumn;
+
+    Control FcColumnCard()
+    {
+        var sp = new StackPanel { Spacing = 4 };
+        sp.Children.Add(TB(L("Colonna d'aria", "Air column"), 13, _th.Text, true));
+        var cb = new CheckBox { Content = L("Campo in quota sulla mappa", "Upper-level field on the map"), IsChecked = _st.S.GetBool("fc_ov_lev", false), FontSize = (12) * UiScale.F };
+        cb.IsCheckedChanged += (_, _) => { _st.S.SetBool("fc_ov_lev", cb.IsChecked == true); _st.Dirty = true; _fcMap?.InvalidateVisual(); };
+        ToolTip.SetTip(cb, AirColumn.MapHelp);
+        sp.Children.Add(cb);
+        ComboBox Cmb(string[] items, int sel, Action<int> on)
+        {
+            var c = new ComboBox { MinWidth = 0, FontSize = (11) * UiScale.F, MinHeight = 24, Padding = new Thickness(6, 1, 4, 1), HorizontalAlignment = HorizontalAlignment.Stretch, ItemsSource = items.ToList(), SelectedIndex = sel };
+            c.SelectionChanged += (_, _) => { if (c.SelectedIndex >= 0) on(c.SelectedIndex); };
+            return c;
+        }
+        sp.Children.Add(Cmb(AirColumn.Quantities, AirColumn.Qty(_st), i => { _st.S.SetInt("fc_lev_q", i); _st.Dirty = true; _fcMap?.InvalidateVisual(); }));
+        sp.Children.Add(Cmb(AirColumn.LevelNames, AirColumn.Lev(_st), i => { _st.S.SetInt("fc_lev_i", i); _st.Dirty = true; _fcMap?.InvalidateVisual(); _fcColumn?.InvalidateVisual(); }));
+        var seg = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
+        var pb = new ToggleButton[2];
+        string[] names = { L("Mia stazione", "My station"), L("Punto sulla mappa", "Map point") };
+        for (int i = 0; i < 2; i++)
+        {
+            int k = i;
+            var b = new ToggleButton { Content = names[i], IsChecked = _st.S.GetInt("fc_lev_pt", 1) == i, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, FontSize = (11) * UiScale.F, Margin = new Thickness(i == 0 ? 0 : 2, 0, 0, 0) };
+            b.Click += (_, _) => { for (int j = 0; j < 2; j++) pb[j].IsChecked = j == k; _st.S.SetInt("fc_lev_pt", k); _st.Dirty = true; _fcColumn?.InvalidateVisual(); };
+            pb[i] = b; Grid.SetColumn(b, i); seg.Children.Add(b);
+        }
+        ToolTip.SetTip(seg, L("Di quale punto mostrare il profilo: la tua stazione o il punto scelto con un clic sulla mappa (il corrispondente).", "Which point to profile: your station or the point picked with a click on the map (the other station)."));
+        sp.Children.Add(seg);
+        _fcColumn = new AirColumnView { Th = _th, Height = 300 * UiScale.F, Sel = () => AirColumn.Lev(_st), Source = FcColumnSource };
+        ToolTip.SetTip(_fcColumn, AirColumn.ViewHelp);
+        sp.Children.Add(_fcColumn);
+        if (_fcPaint != null) _fcPaint.ColumnRedrawn += () => Dispatcher.UIThread.Post(() => _fcColumn?.InvalidateVisual());
+        return sp;
+    }
+
+    (ProfileResult p, string where) FcColumnSource()
+    {
+        bool mine = _st.S.GetInt("fc_lev_pt", 1) == 0;
+        string loc = mine ? _fcTxLoc?.Text : _fcRxLoc?.Text;
+        if (string.IsNullOrWhiteSpace(loc) || !LocatorX.TryParse(loc.Trim(), out var ll) || !_own.HasData) return (null, "");
+        var t = FcTime;
+        var pr = _own.At(ll.Lat, ll.Lon, t);
+        if (pr == null) return (null, "");
+        return (pr, $"{loc.Trim().ToUpperInvariant()} · {t:dd/MM HH}:00 UTC · " + L("suolo del modello", "model ground") + $" {pr.Elev:0} m");
     }
 
     void FcApplyDetail(string key, bool v)

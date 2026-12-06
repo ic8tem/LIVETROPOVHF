@@ -1,4 +1,4 @@
-# Manuale delle previsioni
+﻿# Manuale delle previsioni
 
 La linguetta Previsioni calcola da sé la propagazione troposferica: una mappa dell'indice sulla zona visibile e il segnale previsto fra la propria stazione e un corrispondente. Questo manuale descrive ogni dato, come viene calcolato e da quale fonte viene. I numeri fra parentesi quadre rimandano alle fonti in fondo; nel programma ogni dato dei risultati ha un fumetto (simbolo ⓘ) con la stessa fonte e il richiamo al paragrafo.
 
@@ -150,6 +150,15 @@ Isobare: pressione al livello del mare ogni 4 hPa dallo stesso GFS, all'ora dell
 Inversione termica: curve tratteggiate di quanto l'aria a 925 o 850 hPa è più calda di quella a 2 m, a +1, +3, +5 e +8 °C.
 
 Sotto i comandi una riga dà l'accordo del guadagno con la pressione e con l'inversione sulla zona visibile: il coefficiente di correlazione di Pearson, da −1 a +1. I condotti nascono spesso negli anticicloni (l'aria che scende si scalda e forma l'inversione), quindi un accordo positivo con la pressione è normale; ma dentro lo stesso anticiclone il guadagno cambia molto fra mare, coste e montagne. L'inversione da sola non basta: piega le onde solo se sopra l'aria è anche più secca [5]. La riga serve a vedere, ora per ora, quale delle due spiega meglio le zone colorate. Lo stesso confronto è scritto nel registro.
+
+## 5 bis. Colonna d'aria per livello di pressione (dalla 1.7.2)
+
+Per ogni cella il programma scarica temperatura e umidità su dieci livelli di pressione del GFS (1000, 975, 950, 925, 900, 850, 800, 700, 600 e 500 hPa) più i valori a 2 m. Il riquadro «Colonna d'aria», in fondo ai Dettagli, li rende visibili.
+
+- **Campo in quota sulla mappa**: curve della grandezza scelta al livello scelto, all'ora della previsione. Grandezze: gradiente di N nello strato fra il livello scelto e quello subito sopra (−79 N/km arancio = super-rifrazione, −157 N/km rosso = condotto, 0 N/km tratteggio blu = sub-rifrazione, soglie ITU-R P.453), temperatura, umidità relativa, rifrattività N. Dove il livello è sotto il suolo (1000 hPa in montagna, 925 hPa sulle Alpi) la mappa resta vuota.
+- **Profilo verticale**: la colonna della cella del modello alla tua stazione o al punto scelto con un clic sulla mappa. Tre pannelli con la stessa quota: N e M (tratteggio), temperatura e rugiada (tratteggio), umidità relativa. Le fasce colorate segnano gli strati con gradiente forte (arancio oltre −79 N/km, rosso oltre −157 N/km, azzurro sub-rifrazione) con il valore del gradiente; la linea tratteggiata è il livello scelto, i numeri a destra sono i livelli di pressione.
+
+Limite: vicino al suolo fra un livello e l'altro ci sono 200–250 m, quindi gli strati più sottili non si vedono (vedi § 3 e la probabilità di condotto, § 9 sexies).
 
 ## 6. Condotti potenziali: il doppio calcolo
 

@@ -1,8 +1,11 @@
-# LIVETROPOVHF – storia delle versioni
+﻿# LIVETROPOVHF – storia delle versioni
 
 Le versioni 0.x sono beta: compilate dall'autore per prova, non pubblicate come eseguibili. Dalla 1.0.0 il programma si scarica già pronto dalle Release di GitHub e si aggiorna da solo.
 Numerazione: la cifra centrale sale con le funzioni nuove, l'ultima con le sole correzioni.
 Fino alla 0.3.0 il programma si chiamava "Previsione Tropo VHF" (TropoVHF).
+
+## 1.7.2 — in preparazione
+- Previsioni, colonna d'aria: nuovo riquadro nei Dettagli. Sulla mappa, curve al livello di pressione scelto (suolo, 1000–500 hPa) del gradiente di N, della temperatura, dell'umidità o di N; sotto, il profilo verticale (N e M, temperatura e rugiada, umidità) della cella alla tua stazione o al punto cliccato, con gli strati di super-rifrazione e di condotto evidenziati (manuale delle previsioni, § 5 bis).
 
 ## 1.7.1 — 04/12/2026
 - Terreno: entro 60 km da ciascuna stazione, in Italia, le quote vengono da TINITALY 1.1 dell'INGV (celle di 10 m, CC BY 4.0); altrove resta Copernicus GLO-30, il modello predefinito in tutto il mondo. Confronto da Capri sull'orizzonte di 360°: Copernicus si discosta da TINITALY di 0,16° in media, SRTM di 1,76° (orizzonte falso di 2–7° verso nord). Casella «Terreno TINITALY 10 m in Italia» nei Dettagli, accesa di base (manuale delle previsioni, § «Fonte del terreno»).
