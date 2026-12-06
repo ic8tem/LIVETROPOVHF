@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -386,6 +386,8 @@ public sealed class ForecastPainter
     public (double[] az, double[] first, double[] far, LatLon origin)? Los;
     /// <summary>Testo dell'accordo con pressione e inversione, da mostrare fuori dal disegno.</summary>
     public event Action<string> CorrText;
+    /// <summary>Claude: 1.7.2, la mappa si è ridisegnata (ora o punto cambiati): la colonna d'aria va ridisegnata.</summary>
+    public event Action ColumnRedrawn;
     string _corrKey = "";
     static string L(string it, string en, params object[] a) => Lang.Tr(it, en, a);
 
@@ -518,6 +520,15 @@ public sealed class ForecastPainter
             foreach (var lv in new[] { 1.0, 3.0, 5.0, 8.0 })
                 Contour(ctx, g, lat0, lon0, step, lv, new Pen(new SolidColorBrush(col), lv >= 5 ? 2.0 : 1.4, new DashStyle(new double[] { 5, 3 }, 0)), $"+{lv:0} °C", col, placed);
         }
+        // Claude: 1.7.2 campo in quota sul livello di pressione scelto (richiesta dell'utente, 06/12/2026)
+        if (St.S.GetBool("fc_ov_lev", false) && Own.HasData)
+        {
+            int q = AirColumn.Qty(St), li = AirColumn.Lev(St);
+            var g = Sample((la, lo) => AirColumn.Value(Own.At(la, lo, t), q, li), lat0, lon0, step, nr, nc, double.NaN);
+            foreach (var (lv, col, lab, dash) in AirColumn.Contours(q, g))
+                Contour(ctx, g, lat0, lon0, step, lv, new Pen(new SolidColorBrush(col), 1.8, dash ? new DashStyle(new double[] { 4, 3 }, 0) : null, PenLineCap.Round), lab, col, placed);
+        }
+        ColumnRedrawn?.Invoke();
         if (St.S.GetBool("fc_ov_wx", false) && Own.HasData) DrawWeatherMarks(ctx, t);
         if (St.NowcastOn) DrawCorridors(ctx, f);
         Correlation(lat0, lon0, step, nr, nc, t, f);
@@ -1060,5 +1071,249 @@ public sealed class ProfileView : Control
             double ty = yy + 5;
             foreach (var f in fts) { ctx.DrawText(f, new Point(x + 7, ty)); ty += f.Height + 1; }
         }
+    }
+}
+
+// ------------------------------------------------------------------ colonna d'aria
+// Claude: 1.7.2, analisi della colonna d'aria per livello di pressione (richiesta dell'utente, 06/12/2026).
+// I livelli sono quelli che il programma scarica già per ogni cella (Refractivity.PLevels, 1000–500 hPa) più il suolo a 2 m;
+// i livelli sotto il suolo non esistono nel profilo della cella, quindi lì la mappa resta vuota.
+
+public static class AirColumn
+{
+    static string L(string it, string en) => Lang.Tr(it, en);
+
+    public static string[] Quantities => new[]
+    {
+        L("Gradiente di N nello strato sopra (N/km)", "N gradient in the layer above (N/km)"),
+        L("Temperatura (°C)", "Temperature (°C)"),
+        L("Umidità relativa (%)", "Relative humidity (%)"),
+        L("Rifrattività N", "Refractivity N"),
+    };
+
+    /// <summary>Indice 0 = suolo (2 m), poi i livelli di pressione da 1000 a 500 hPa.</summary>
+    public static string[] LevelNames
+    {
+        get
+        {
+            var l = new List<string> { L("Suolo (2 m)", "Ground (2 m)") };
+            foreach (var p in Refractivity.PLevels) l.Add($"{p} hPa");
+            return l.ToArray();
+        }
+    }
+
+    public static int Qty(AppState st) => Math.Clamp(st.S.GetInt("fc_lev_q", 0), 0, 3);
+    public static int Lev(AppState st) => Math.Clamp(st.S.GetInt("fc_lev_i", 4), 0, Refractivity.PLevels.Length);   // 4 = 925 hPa
+
+    /// <summary>Posizione del livello scelto nel profilo della cella (−1 se è sotto il suolo o manca).</summary>
+    public static int Find(ProfileResult p, int li)
+    {
+        if (p == null || p.Levels.Length == 0) return -1;
+        if (li <= 0) return 0;
+        double pl = Refractivity.PLevels[li - 1];
+        for (int k = 1; k < p.Levels.Length; k++) if (Math.Abs(p.Levels[k].P - pl) < 0.01) return k;
+        return -1;
+    }
+
+    public static double Value(ProfileResult p, int q, int li)
+    {
+        int k = Find(p, li);
+        if (k < 0) return double.NaN;
+        var a = p.Levels[k];
+        switch (q)
+        {
+            case 0:
+                if (k + 1 >= p.Levels.Length) return double.NaN;
+                var b = p.Levels[k + 1]; double dz = (b.Z - a.Z) / 1000.0;
+                return dz > 0.001 ? (b.N - a.N) / dz : double.NaN;
+            case 1: return a.T;
+            case 2: return a.RH;
+            default: return a.N;
+        }
+    }
+
+    /// <summary>Temperatura di rugiada (Magnus, °C).</summary>
+    public static double Dew(double t, double rh)
+    {
+        double g = Math.Log(Math.Max(1, rh) / 100) + 17.62 * t / (243.12 + t);
+        return 243.12 * g / (17.62 - g);
+    }
+
+    /// <summary>Soglie del gradiente: normale −40, super-rifrazione −79, condotto −157 N/km (ITU-R P.453).</summary>
+    public static IEnumerable<(double lv, Color col, string lab, bool dash)> Contours(int q, double[,] g)
+    {
+        if (q == 0)
+        {
+            yield return (0, Color.Parse("#2E86C1"), "0 N/km", true);
+            yield return (-79, Color.Parse("#E67E22"), "−79 N/km", false);
+            yield return (-157, Color.Parse("#C0392B"), "−157 N/km", false);
+            yield break;
+        }
+        if (q == 2)
+        {
+            foreach (var v in new[] { 30.0, 50, 70, 90 }) yield return (v, Color.Parse("#117A65"), $"{v:0} %", v < 50);
+            yield break;
+        }
+        double mn = double.MaxValue, mx = double.MinValue;
+        foreach (var v in g) if (!double.IsNaN(v)) { mn = Math.Min(mn, v); mx = Math.Max(mx, v); }
+        if (mn > mx) yield break;
+        double span = mx - mn;
+        double stp = q == 1 ? (span <= 16 ? 2 : span <= 40 ? 4 : 5) : (span <= 80 ? 10 : span <= 200 ? 20 : 50);
+        var col = Color.Parse(q == 1 ? "#A04000" : "#7D3C98");
+        for (double v = Math.Ceiling(mn / stp) * stp; v <= mx; v += stp)
+            yield return (v, col, q == 1 ? $"{v:0} °C" : $"N {v:0}", false);
+    }
+
+    public static string MapHelp => L(
+        "Curve sulla mappa del valore al livello scelto, dal GFS (livelli di pressione 1000–500 hPa) all'ora della previsione. " +
+        "Gradiente: −79 N/km arancio = super-rifrazione, −157 N/km rosso = condotto, 0 tratteggio blu = sub-rifrazione; " +
+        "è il gradiente fra il livello scelto e quello subito sopra. Dove il livello è sotto il suolo (1000 hPa in montagna) la mappa resta vuota. " +
+        "Fra un livello e l'altro ci sono 200–250 m vicino al suolo: gli strati più sottili non si vedono.",
+        "Map contours of the value at the chosen level, from GFS (pressure levels 1000–500 hPa) at the forecast hour. " +
+        "Gradient: −79 N/km orange = super-refraction, −157 N/km red = duct, 0 dashed blue = sub-refraction; " +
+        "it is the gradient between the chosen level and the one just above. Where the level is underground (1000 hPa over mountains) the map stays empty. " +
+        "Near the ground levels are 200–250 m apart: thinner layers are not seen.");
+
+    public static string ViewHelp => L(
+        "Profilo verticale della cella del modello nel punto scelto: N e M (rifrattività modificata), temperatura e rugiada, umidità relativa. " +
+        "Fasce: arancio = strato con gradiente oltre −79 N/km (super-rifrazione), rosso = oltre −157 N/km (condotto, M che cala), azzurro = sub-rifrazione. " +
+        "La linea tratteggiata è il livello scelto.",
+        "Vertical profile of the model cell at the chosen point: N and M (modified refractivity), temperature and dew point, relative humidity. " +
+        "Bands: orange = layer with gradient beyond −79 N/km (super-refraction), red = beyond −157 N/km (duct, M decreasing), light blue = sub-refraction. " +
+        "The dashed line is the chosen level.");
+}
+
+/// <summary>Claude: 1.7.2, profilo verticale della colonna d'aria (N/M, T/Td, UR) per la cella del punto scelto.</summary>
+public sealed class AirColumnView : Control
+{
+    public Palette Th;
+    /// <summary>Profilo da disegnare e descrizione del punto (null = nessun dato).</summary>
+    public Func<(ProfileResult p, string where)> Source;
+    public Func<int> Sel = () => 4;
+
+    static string L(string it, string en) => Lang.Tr(it, en);
+
+    FormattedText T(string s, double size, Color c, bool bold = false) =>
+        new(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, bold ? new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Bold) : Typeface.Default, size, new SolidColorBrush(c));
+
+    public override void Render(DrawingContext ctx)
+    {
+        double W = Bounds.Width, H = Bounds.Height;
+        var ink = Th?.Text ?? Colors.Black; var mut = Th?.Muted ?? Colors.Gray; var line = Th?.Line ?? Colors.Gray;
+        ctx.DrawRectangle(new SolidColorBrush(Th?.Panel ?? Colors.White), new Pen(new SolidColorBrush(line), 1), new Rect(0, 0, W, H));
+        (ProfileResult p, string where) src = Source != null ? Source() : (null, "");
+        var p = src.p;
+        if (p == null || p.Levels.Length < 2)
+        {
+            ctx.DrawText(T(L("Nessun profilo: scarica la previsione e scegli un punto sulla mappa.", "No profile: download the forecast and pick a point on the map."), 11, mut), new Point(8, H / 2 - 8));
+            return;
+        }
+        var lev = p.Levels;
+        int sel = Sel?.Invoke() ?? 0;
+        int ks = AirColumn.Find(p, sel);
+        double selP = sel <= 0 ? lev[0].P : Refractivity.PLevels[sel - 1];
+        double ground = p.Elev;
+        double top = selP >= 700 ? 3500 : 6000;
+        if (ks >= 0) top = Math.Max(top, lev[ks].Z + 600);
+        top = Math.Max(top, ground + 1500);
+        double bottom = Math.Max(0, ground - 100);
+
+        double x0 = 40, yTop = 22, yBot = H - 30;
+        double pw = (W - x0 - 36) / 3.0;
+        double Y(double z) => yBot - (yBot - yTop) * (z - bottom) / (top - bottom);
+        // titolo
+        ctx.DrawText(T(src.where, 11, ink, true), new Point(6, 3));
+        // suolo
+        double yg = Y(ground);
+        if (yg < yBot) ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(70, 139, 101, 60)), null, new Rect(x0, yg, pw * 3, yBot - yg));
+        // fasce degli strati con gradiente forte
+        int nVis = 0;
+        for (int i = 0; i + 1 < lev.Length; i++)
+        {
+            double z1 = lev[i].Z, z2 = lev[i + 1].Z;
+            if (z1 > top) break;
+            nVis = i + 2;
+            double dz = (z2 - z1) / 1000.0; if (dz < 0.001) continue;
+            double gr = (lev[i + 1].N - lev[i].N) / dz;
+            Color? c = gr <= -157 ? Color.FromArgb(90, 192, 57, 43) : gr <= -79 ? Color.FromArgb(80, 230, 126, 34) : gr > 0 ? Color.FromArgb(60, 46, 134, 193) : (Color?)null;
+            if (c is Color cc)
+            {
+                double ya = Y(Math.Min(z2, top)), yb = Y(z1);
+                ctx.DrawRectangle(new SolidColorBrush(cc), null, new Rect(x0, ya, pw * 3, Math.Max(1, yb - ya)));
+                ctx.DrawText(T($"{gr:0}", 9, ink), new Point(x0 + pw * 3 - 30, (ya + yb) / 2 - 6));
+            }
+        }
+        nVis = Math.Min(Math.Max(nVis, 2), lev.Length);
+        // assi e griglia delle quote
+        var gridPen = new Pen(new SolidColorBrush(Color.FromArgb(60, line.R, line.G, line.B)), 1);
+        double stepZ = top - bottom > 4000 ? 1000 : 500;
+        for (double z = Math.Ceiling(bottom / stepZ) * stepZ; z <= top; z += stepZ)
+        {
+            double y = Y(z);
+            ctx.DrawLine(gridPen, new Point(x0, y), new Point(x0 + pw * 3, y));
+            var ft = T(z >= 1000 ? $"{z / 1000:0.#} km" : $"{z:0} m", 9, mut);
+            ctx.DrawText(ft, new Point(x0 - ft.Width - 4, y - ft.Height / 2));
+        }
+        var axisPen = new Pen(new SolidColorBrush(line), 1);
+        for (int k = 0; k <= 3; k++) ctx.DrawLine(axisPen, new Point(x0 + k * pw, yTop), new Point(x0 + k * pw, yBot));
+        // etichette dei livelli di pressione a destra
+        for (int i = 1; i < nVis; i++)
+        {
+            if (lev[i].Z > top) break;
+            bool std = Refractivity.PLevels.Any(q => Math.Abs(q - lev[i].P) < 0.01);
+            if (!std) continue;
+            ctx.DrawText(T($"{lev[i].P:0}", 8.5, mut), new Point(x0 + pw * 3 + 3, Y(lev[i].Z) - 6));
+        }
+        // curve: pannello 0 N e M, pannello 1 T e Td, pannello 2 UR
+        void Curve(int panel, Func<Level, double> f, double lo, double hi, Color c, bool dash, double thick = 1.8)
+        {
+            var pen = new Pen(new SolidColorBrush(c), thick, dash ? new DashStyle(new double[] { 4, 3 }, 0) : null);
+            Point? prev = null;
+            for (int i = 0; i < nVis; i++)
+            {
+                double v = f(lev[i]); if (double.IsNaN(v)) { prev = null; continue; }
+                var pt = new Point(x0 + panel * pw + 4 + (pw - 8) * Math.Clamp((v - lo) / (hi - lo), 0, 1), Y(Math.Min(lev[i].Z, top)));
+                if (prev is Point pp) ctx.DrawLine(pen, pp, pt);
+                ctx.DrawEllipse(new SolidColorBrush(c), null, pt, 2, 2);
+                prev = pt;
+            }
+        }
+        (double lo, double hi) Range(Func<Level, double> f, double pad, double minSpan)
+        {
+            double a = double.MaxValue, b = double.MinValue;
+            for (int i = 0; i < nVis; i++) { double v = f(lev[i]); if (double.IsNaN(v)) continue; a = Math.Min(a, v); b = Math.Max(b, v); }
+            if (a > b) return (0, 1);
+            if (b - a < minSpan) { double m = (a + b) / 2; a = m - minSpan / 2; b = m + minSpan / 2; }
+            return (a - pad, b + pad);
+        }
+        var nR = Range(l => l.N, 5, 30); var mR = Range(l => l.M, 5, 30);
+        var tR = Range(l => Math.Min(l.T, AirColumn.Dew(l.T, l.RH)), 1, 10); tR.hi = Math.Max(tR.hi, Range(l => l.T, 1, 0).hi);
+        var cN = Color.Parse("#7D3C98"); var cM = Th?.Text ?? Colors.Black; var cT = Color.Parse("#C0392B"); var cD = Color.Parse("#1E8449"); var cH = Color.Parse("#117A65");
+        Curve(0, l => l.N, nR.lo, nR.hi, cN, false);
+        Curve(0, l => l.M, mR.lo, mR.hi, cM, true, 1.4);
+        Curve(1, l => l.T, tR.lo, tR.hi, cT, false);
+        Curve(1, l => AirColumn.Dew(l.T, l.RH), tR.lo, tR.hi, cD, true, 1.4);
+        Curve(2, l => l.RH, 0, 100, cH, false);
+        // livello scelto
+        if (ks >= 0 && lev[ks].Z <= top)
+        {
+            double y = Y(lev[ks].Z);
+            var acc = Th?.Accent ?? Colors.Black;
+            ctx.DrawLine(new Pen(new SolidColorBrush(acc), 1.5, new DashStyle(new double[] { 6, 3 }, 0)), new Point(x0, y), new Point(x0 + pw * 3, y));
+            ctx.DrawText(T(sel <= 0 ? L("suolo", "ground") : $"{selP:0} hPa · {lev[ks].Z:0} m", 9.5, acc, true), new Point(x0 + 4, y - 14));
+        }
+        else if (sel > 0)
+            ctx.DrawText(T(L($"{selP:0} hPa è sotto il suolo qui", $"{selP:0} hPa is underground here"), 9.5, mut), new Point(x0 + 4, yTop + 2));
+        // scale in basso
+        void Scale(int panel, string a, string b, string name, Color c)
+        {
+            double xl = x0 + panel * pw;
+            ctx.DrawText(T(a, 8.5, mut), new Point(xl + 2, yBot + 2));
+            var fb = T(b, 8.5, mut); ctx.DrawText(fb, new Point(xl + pw - fb.Width - 2, yBot + 2));
+            var fn = T(name, 9.5, c, true); ctx.DrawText(fn, new Point(xl + (pw - fn.Width) / 2, yBot + 14));
+        }
+        Scale(0, $"{nR.lo:0}", $"{nR.hi:0}", L("N  ·  M (tratt.)", "N  ·  M (dashed)"), cN);
+        Scale(1, $"{tR.lo:0}°", $"{tR.hi:0}°", L("T  ·  rugiada (tratt.)", "T  ·  dew (dashed)"), cT);
+        Scale(2, "0%", "100%", L("Umidità rel.", "Rel. humidity"), cH);
     }
 }
