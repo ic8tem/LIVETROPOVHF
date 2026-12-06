@@ -1076,7 +1076,7 @@ public sealed class ProfileView : Control
 
 // ------------------------------------------------------------------ colonna d'aria
 // Claude: 1.7.2, analisi della colonna d'aria per livello di pressione (richiesta dell'utente, 06/12/2026).
-// I livelli sono quelli che il programma scarica già per ogni cella (OwnForecast.PLevels, 1000–500 hPa) più il suolo a 2 m;
+// I livelli sono quelli che il programma scarica già per ogni cella (Refractivity.PLevels, 1000–500 hPa) più il suolo a 2 m;
 // i livelli sotto il suolo non esistono nel profilo della cella, quindi lì la mappa resta vuota.
 
 public static class AirColumn
@@ -1097,20 +1097,20 @@ public static class AirColumn
         get
         {
             var l = new List<string> { L("Suolo (2 m)", "Ground (2 m)") };
-            foreach (var p in OwnForecast.PLevels) l.Add($"{p} hPa");
+            foreach (var p in Refractivity.PLevels) l.Add($"{p} hPa");
             return l.ToArray();
         }
     }
 
     public static int Qty(AppState st) => Math.Clamp(st.S.GetInt("fc_lev_q", 0), 0, 3);
-    public static int Lev(AppState st) => Math.Clamp(st.S.GetInt("fc_lev_i", 4), 0, OwnForecast.PLevels.Length);   // 4 = 925 hPa
+    public static int Lev(AppState st) => Math.Clamp(st.S.GetInt("fc_lev_i", 4), 0, Refractivity.PLevels.Length);   // 4 = 925 hPa
 
     /// <summary>Posizione del livello scelto nel profilo della cella (−1 se è sotto il suolo o manca).</summary>
     public static int Find(ProfileResult p, int li)
     {
         if (p == null || p.Levels.Length == 0) return -1;
         if (li <= 0) return 0;
-        double pl = OwnForecast.PLevels[li - 1];
+        double pl = Refractivity.PLevels[li - 1];
         for (int k = 1; k < p.Levels.Length; k++) if (Math.Abs(p.Levels[k].P - pl) < 0.01) return k;
         return -1;
     }
@@ -1211,7 +1211,7 @@ public sealed class AirColumnView : Control
         var lev = p.Levels;
         int sel = Sel?.Invoke() ?? 0;
         int ks = AirColumn.Find(p, sel);
-        double selP = sel <= 0 ? lev[0].P : OwnForecast.PLevels[sel - 1];
+        double selP = sel <= 0 ? lev[0].P : Refractivity.PLevels[sel - 1];
         double ground = p.Elev;
         double top = selP >= 700 ? 3500 : 6000;
         if (ks >= 0) top = Math.Max(top, lev[ks].Z + 600);
@@ -1260,7 +1260,7 @@ public sealed class AirColumnView : Control
         for (int i = 1; i < nVis; i++)
         {
             if (lev[i].Z > top) break;
-            bool std = OwnForecast.PLevels.Any(q => Math.Abs(q - lev[i].P) < 0.01);
+            bool std = Refractivity.PLevels.Any(q => Math.Abs(q - lev[i].P) < 0.01);
             if (!std) continue;
             ctx.DrawText(T($"{lev[i].P:0}", 8.5, mut), new Point(x0 + pw * 3 + 3, Y(lev[i].Z) - 6));
         }
