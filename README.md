@@ -7,6 +7,10 @@ LIVETROPOVHF puts on one map the tropo forecast and what is really happening on 
 
 ![release](https://img.shields.io/github/v/release/ic8tem/LIVETROPOVHF) ![platforms](https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20Raspberry%20Pi%20%7C%20Mac-blue) ![.NET](https://img.shields.io/badge/.NET-10-purple)
 
+![LIVETROPOVHF – map and spots / mappa e spot (Linux)](docs/img/schermata-mappa-linux.jpg)
+
+![LIVETROPOVHF – own forecast / previsione propria (Linux)](docs/img/schermata-previsione-linux.jpg)
+
 ## What it does / Che cosa fa
 - **Forecast** – Hepburn and F5LEN tropo maps, merged worldwide; isobars, 850 hPa isotherms and thermal inversion (Open-Meteo).
 - **Live** – spots from DX clusters (ON0DXK, DXMAPS with RBN skimmer, S50CLX), RBN and DM4X, PSKReporter (MQTT), your own WSJT-X / JTDX / MSHV decodes (UDP), QSOs inferred from RR73/73.
