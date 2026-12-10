@@ -1,0 +1,18 @@
+10:21:04 inizio
+10:22:30 pronto: griglia della previsione dopo 71 s
+10:22:37 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\01-previsione.png 1600x900
+10:23:18 pronto: risultato del calcolo dopo 41 s
+10:23:25 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\02-righe-0.png 1600x900
+10:23:26 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\03-righe-1.png 1600x900
+10:23:30 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\04-tutte-0.png 1600x900
+10:23:31 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\05-tutte-1.png 1600x900
+10:23:32 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\06-tutte-2.png 1600x900
+10:23:33 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\07-tutte-3.png 1600x900
+10:23:34 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\08-tutte-4.png 1600x900
+10:23:35 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\09-tutte-5.png 1600x900
+10:23:42 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\10-quota-gradiente-925.png 1600x900
+10:23:49 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\11-quota-gradiente-suolo.png 1600x900
+10:23:56 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\12-quota-temperatura-850.png 1600x900
+10:24:04 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\13-quota-umidita-850.png 1600x900
+10:24:11 foto D:\a\LIVETROPOVHF\LIVETROPOVHF\shots\it\14-quota-n-925.png 1600x900
+10:24:11 fine
