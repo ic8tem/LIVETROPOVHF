@@ -23,7 +23,12 @@ public partial class MainWindow
         if (string.IsNullOrEmpty(_vidDir)) return;
         Directory.CreateDirectory(_vidDir);
         Width = 1600; Height = 900; WindowState = WindowState.Normal; Position = new PixelPoint(0, 0);
-        Opened += (_, _) => _ = Task.Run(VideoScript);
+        Opened += (_, _) =>
+        {
+            // lo schermo del runner può essere più piccolo: si riprova dopo l'apertura
+            DispatcherTimer.RunOnce(() => { Position = new PixelPoint(0, 0); Width = 1600; Height = 900; }, TimeSpan.FromSeconds(1));
+            _ = Task.Run(VideoScript);
+        };
     }
 
     void VLog(string s)
@@ -41,7 +46,7 @@ public partial class MainWindow
             try
             {
                 var w = (int)Math.Round(Bounds.Width); var h = (int)Math.Round(Bounds.Height);
-                using var rtb = new RenderTargetBitmap(new PixelSize(w, h), new Vector(96, 96));
+                using var rtb = new RenderTargetBitmap(new PixelSize(w * 2, h * 2), new Vector(192, 192));   // doppia risoluzione
                 rtb.Render(this);
                 var f = Path.Combine(_vidDir, $"{++_vidN:00}-{name}.png");
                 rtb.Save(f);
@@ -65,6 +70,28 @@ public partial class MainWindow
     }
 
     ScrollViewer ResultsScroll() => _fcResults?.GetVisualAncestors().OfType<ScrollViewer>().FirstOrDefault();
+
+    /// <summary>Fotografie del risultato: dall'intestazione «Risultato» in giù, mezza finestra alla volta.</summary>
+    async Task ResultShots(string name, int steps)
+    {
+        double top = 0, vp = 0, max = 0;
+        await OnUi(() =>
+        {
+            var sv = ResultsScroll();
+            if (sv?.Content is Visual content && _fcResults.Children.Count > 0)
+            {
+                var p = _fcResults.Children[0].TranslatePoint(new Point(0, 0), content);
+                top = Math.Max(0, (p?.Y ?? 0) - 8); vp = sv.Viewport.Height; max = Math.Max(0, sv.Extent.Height - sv.Viewport.Height);
+            }
+        });
+        for (int i = 0; i < steps; i++)
+        {
+            double y = Math.Min(max, top + i * vp * 0.5);
+            await OnUi(() => { var sv = ResultsScroll(); if (sv != null) sv.Offset = new Vector(0, y); });
+            await Shot($"{name}-{i}");
+            if (y >= max) break;
+        }
+    }
 
     async Task ScrollShots(string name, int steps)
     {
@@ -108,16 +135,20 @@ public partial class MainWindow
             VLog("inizio");
             await Task.Delay(14000);
             await OnUi(() => ShowTab("fc"));
+            await OnUi(() => { _fcMap?.ShowBox(35, 47, 3, 19); _fcMap?.InvalidateVisual(); });
             await WaitFor(() => _own.HasData, 420, "griglia della previsione");
             await Task.Delay(5000);
             await Shot("previsione");
             await OnUi(FcComputeLink);
             await WaitFor(() => _fcLast != null, 600, "risultato del calcolo");
-            await Task.Delay(3000);
-            await Shot("risultato");
+            await Task.Delay(4000);
+            await OnUi(() => { if (_fcLast != null) FcShowResult(_fcLast); });
+            await Task.Delay(2000);
+            await ResultShots("righe", 6);
             await OnUi(() => { _st.S.SetBool("fc_full", true); if (_fcLast != null) FcShowResult(_fcLast); });
             await Task.Delay(2000);
-            await ScrollShots("tutte", 10);
+            await ResultShots("tutte", 14);
+            await OnUi(() => { _st.S.SetBool("fc_full", false); if (_fcLast != null) FcShowResult(_fcLast); });
             await OnUi(() => { var sv = ResultsScroll(); if (sv != null) sv.Offset = new Vector(0, 0); });
             await Column(0, 4, 1, "quota-gradiente-925");
             await Column(0, 0, 0, "quota-gradiente-suolo");
@@ -128,6 +159,6 @@ public partial class MainWindow
         }
         catch (Exception ex) { VLog("ERRORE " + ex); }
         await Task.Delay(1000);
-        await OnUi(() => Close());
+        Environment.Exit(0);   // Close() restava appeso sul runner
     }
 }

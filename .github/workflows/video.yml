@@ -17,6 +17,12 @@ jobs:
       - name: Compila
         shell: pwsh
         run: dotnet publish TropoVHF/TropoVHF.csproj -c Release -r win-x64 --self-contained true -p:Version=1.7.2 -p:DebugType=none -o publish -clp:NoSummary
+      - name: Schermo 1920×1080
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Output "Set-DisplayResolution: $_" }
+          Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
       - name: Fotografie (italiano e inglese)
         shell: pwsh
         run: |
@@ -27,8 +33,8 @@ jobs:
             Set-Content "$d\LIVETROPOVHF.ini" "call=IC8TEM`r`nloc=JN70CN83CL`r`nlang=$l`r`nupdates=0`r`nfc_band=144`r`nfc_rx_loc=JM49NF`r`nfc_tx_agl=12`r`nfc_rx_agl=10`r`nfmdx_on=1`r`nfc_lev_q=0`r`nfc_lev_i=4"
             $env:LIVETROPOVHF_VIDEO = "$PWD\shots\$l"
             $p = Start-Process "$d\LIVETROPOVHF.exe" -PassThru
-            $ok = $p.WaitForExit(1800000)
-            if (-not $ok) { Stop-Process -Id $p.Id -Force; Add-Content "shots\$l\registro.txt" "fermato dopo 30 minuti" }
+            $ok = $p.WaitForExit(900000)
+            if (-not $ok) { Stop-Process -Id $p.Id -Force; Add-Content "shots\$l\registro.txt" "fermato dopo 15 minuti" }
             if (Test-Path "$d\errore-avvio.txt") { Copy-Item "$d\errore-avvio.txt" "shots\$l\" }
             if (Test-Path "$d\Dati\previsioni-calcoli.log") { Copy-Item "$d\Dati\previsioni-calcoli.log" "shots\$l\" }
           }
