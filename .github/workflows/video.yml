@@ -16,7 +16,7 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Compila
         shell: pwsh
-        run: dotnet publish TropoVHF/TropoVHF.csproj -c Release -r win-x64 --self-contained true -p:Version=1.7.2 -p:DebugType=none -o publish -clp:NoSummary
+        run: dotnet publish TropoVHF/TropoVHF.csproj -c Release -r win-x64 --self-contained true -p:Version=1.7.3 -p:DebugType=none -o publish -clp:NoSummary
       - name: Schermo 1920×1080
         shell: pwsh
         continue-on-error: true
