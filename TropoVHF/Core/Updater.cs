@@ -113,7 +113,8 @@ public static class Updater
         if (latest <= Current) { Set($"Aggiornato: {Current.ToString(3)} è l'ultima versione ({DateTime.Now:HH:mm})"); return; }
         string body = root.TryGetProperty("body", out var bd) && bd.ValueKind == JsonValueKind.String ? bd.GetString() ?? "" : "";
         Mandatory = body.IndexOf("[obbligatorio]", StringComparison.OrdinalIgnoreCase) >= 0 || body.IndexOf("[mandatory]", StringComparison.OrdinalIgnoreCase) >= 0;
-        if (Compat.IsMac) { Set($"Nuova versione {latest.ToString(3)} su GitHub: scaricala dalla pagina delle Release"); return; }
+        // (Claude, 10/12/2026) anche su FreeBSD (pacchetto sperimentale) solo l'avviso: niente pacchetto per l'aggiornamento automatico
+        if (Compat.IsMac || Compat.IsFreeBSD) { Set($"Nuova versione {latest.ToString(3)} su GitHub: scaricala dalla pagina delle Release"); return; }
 
         var suffix = AssetSuffix();
         string url = null, name = null;

@@ -22,7 +22,7 @@ LIVETROPOVHF puts on one map the tropo forecast and what is really happening on 
 Get the latest version from **[Releases](../../releases/latest)**:
 - **Windows 10/11**: `LIVETROPOVHF-…-windows-x64-setup.exe` (installs in `C:\LIVETROPOVHF`, no admin rights) or the portable zip; x86 and ARM64 builds too.
 - **Windows 7 SP1 / 8.1**: `LIVETROPOVHF-…-windows7-x64-setup.exe` (or x86, or the portable zip): a native .NET Framework 4.8 build.
-- **Linux**: `.deb`, `.rpm`, Arch `.pkg.tar.zst`, Slackware `.txz`, `AppImage`, `tar.gz`; **Raspberry Pi** 64/32 bit; **Alpine**.
+- **Linux**: `.deb`, `.rpm`, Arch `.pkg.tar.zst`, Slackware `.txz`, `AppImage`, `tar.gz`; **Raspberry Pi** 64/32 bit; **Alpine**; **FreeBSD** amd64 (sperimentale, non verificato: `pkg install dotnet`, vedi `LEGGIMI-FREEBSD.txt` nel pacchetto).
 - **Mac**: `.dmg` for Apple Silicon or Intel.
 
 To build from source on Windows: double-click `build-win64.bat` (it installs the .NET 10 SDK locally if missing).

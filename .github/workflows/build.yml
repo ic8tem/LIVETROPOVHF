@@ -329,9 +329,55 @@ jobs:
           name: macos-${{ matrix.rid }}
           path: dist/*
 
+  # FreeBSD amd64 (SPERIMENTALE, NON VERIFICATO), aggiunto il 10/12/2026 su richiesta di IC8TEM, come YA-MS, E-LAYER ANALYZER e YAEC.
+  # (Claude) Microsoft non distribuisce .NET per FreeBSD: si usa il .NET della comunita' (pkg install dotnet, oggi 10.x, solo amd64).
+  # Pacchetto "dipendente dal framework" (LIVETROPOVHF.dll + script di avvio).
+  # Ogni passo ha continue-on-error: se il pacchetto FreeBSD non esce, la release delle altre piattaforme non si ferma.
+  freebsd:
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Versione
+        run: echo "VER=$(tr -d ' \r\n' < VERSION)" >> $GITHUB_ENV
+      - name: Compila (dipendente dal framework, senza eseguibile nativo)
+        continue-on-error: true
+        run: dotnet publish TropoVHF/TropoVHF.csproj -c Release --self-contained false -p:UseAppHost=false -p:Version=$VER -p:DebugType=none -o pubf/LIVETROPOVHF
+      - name: Pacchetto FreeBSD (sperimentale)
+        continue-on-error: true
+        run: |
+          set -e
+          D=pubf/LIVETROPOVHF
+          test -f "$D/LIVETROPOVHF.dll"
+          true
+          printf '%s\n' '#!/bin/sh' '# LIVETROPOVHF su FreeBSD (sperimentale, non verificato): serve il .NET della comunita'"'"' FreeBSD (pkg install dotnet)' \
+            'cd "$(dirname "$0")" && exec dotnet LIVETROPOVHF.dll "$@"' > "$D/LIVETROPOVHF"
+          chmod +x "$D/LIVETROPOVHF"
+          printf '%s\n' "LIVETROPOVHF $VER per FreeBSD amd64 - PACCHETTO SPERIMENTALE, NON VERIFICATO" "" \
+            "Microsoft non distribuisce .NET per FreeBSD e la grafica Avalonia non ha le librerie native per FreeBSD." \
+            "Serve il .NET della comunita' FreeBSD: pkg install dotnet (amd64; il programma parte con .NET 10 o successivo)." \
+            "Servono le librerie native di SkiaSharp e HarfBuzzSharp compilate per FreeBSD (libSkiaSharp.so, libHarfBuzzSharp.so):" \
+            "per libSkiaSharp.so si puo' provare il port graphics/libskiasharp; libHarfBuzzSharp.so va compilata a parte;" \
+            "vanno messe in questa cartella: senza, il programma non apre la finestra." \
+            "L'aggiornamento automatico su FreeBSD e' spento: le versioni nuove si scaricano dalla pagina delle Release." \
+            "Avvio: ./LIVETROPOVHF (script che esegue: dotnet LIVETROPOVHF.dll)" > "$D/LEGGIMI-FREEBSD.txt"
+          mkdir -p dist
+          F="LIVETROPOVHF-$VER-freebsd-amd64-sperimentale.tar.gz"
+          tar -C pubf -czf "dist/$F" LIVETROPOVHF
+          (cd dist && sha256sum "$F" > "$F.sha256")
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: freebsd
+          path: dist/*
+          if-no-files-found: ignore
+
   release:
     if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release'
-    needs: [ windows, windows7, linux, raspberry, alpine, macos ]
+    needs: [ windows, windows7, linux, raspberry, alpine, macos, freebsd ]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -359,6 +405,7 @@ jobs:
             - Slackware: installpkg livetropovhf-...-x86_64-1_ic8tem.txz (o -aarch64-).
             - Qualsiasi Linux: LIVETROPOVHF-...-x86_64.AppImage (o -aarch64).
             - Alpine Linux (musl): LIVETROPOVHF-...-alpine-x64.tar.gz o -alpine-arm64.tar.gz (serve apk add icu-libs fontconfig).
+            - FreeBSD amd64: LIVETROPOVHF-...-freebsd-amd64-sperimentale.tar.gz, PACCHETTO SPERIMENTALE E NON VERIFICATO: serve il .NET della comunità (pkg install dotnet) e servono le librerie SkiaSharp e HarfBuzzSharp per FreeBSD (vedi LEGGIMI-FREEBSD.txt); niente aggiornamento automatico.
             - Raspberry Pi 3/4/5: livetropovhf_..._arm64.deb (64 bit) o livetropovhf_..._armhf.deb (32 bit), oppure i tar.gz -raspberry-pi-64bit / -32bit.
             - Mac: LIVETROPOVHF-...-mac-apple-silicon.dmg o -mac-intel.dmg: aprire il .dmg, clic destro su "Installa LIVETROPOVHF.command" > Apri; oppure l'app.zip.
           files: dist/*
