@@ -4,6 +4,9 @@ Le versioni 0.x sono beta: compilate dall'autore per prova, non pubblicate come 
 Numerazione: la cifra centrale sale con le funzioni nuove, l'ultima con le sole correzioni.
 Fino alla 0.3.0 il programma si chiamava "Previsione Tropo VHF" (TropoVHF).
 
+## 1.7.4 — 12/12/2026
+- Webserver FM-DX: senza un locatore valido il programma non interroga più nessun webserver. Prima, in quel caso, prendeva i primi 60 della lista mondiale di servers.fmdx.org in ordine sparso, anche lontanissimi (segnalazione di EI3KD: un webserver in Russia, hsiv.cloudpub.ru, interrogato ogni 3 minuti). Con il locatore valido restano i 60 più vicini entro 1500 km, e la lista si rifà subito quando il locatore cambia.
+
 ## 1.7.3 — 10/12/2026
 - Colonna d'aria: nel profilo verticale le scritte non si sovrappongono più. Il titolo va su due righe (punto e ora, poi quota del suolo del modello), le scale in basso sono abbreviate (N / M, T / Td, UR) e l'etichetta del livello scelto ha uno sfondo che la stacca dalle curve.
 
