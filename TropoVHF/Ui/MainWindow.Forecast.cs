@@ -540,7 +540,7 @@ public sealed partial class MainWindow
         var t = FcTime;
         var pr = _own.At(ll.Lat, ll.Lon, t);
         if (pr == null) return (null, "");
-        return (pr, $"{loc.Trim().ToUpperInvariant()} · {t:dd/MM HH}:00 UTC · " + L("suolo del modello", "model ground") + $" {pr.Elev:0} m");
+        return (pr, $"{loc.Trim().ToUpperInvariant()} · {t:dd/MM HH}:00 UTC\n" + L("suolo del modello", "model ground") + $" {pr.Elev:0} m");
     }
 
     void FcApplyDetail(string key, bool v)

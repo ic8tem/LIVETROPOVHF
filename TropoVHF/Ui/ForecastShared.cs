@@ -1175,10 +1175,10 @@ public static class AirColumn
         "Near the ground levels are 200–250 m apart: thinner layers are not seen.");
 
     public static string ViewHelp => L(
-        "Profilo verticale della cella del modello nel punto scelto: N e M (rifrattività modificata), temperatura e rugiada, umidità relativa. " +
+        "Profilo verticale della cella del modello nel punto scelto: N (continua) e M (tratteggio, rifrattività modificata), temperatura T e rugiada Td (tratteggio), umidità relativa UR. " +
         "Fasce: arancio = strato con gradiente oltre −79 N/km (super-rifrazione), rosso = oltre −157 N/km (condotto, M che cala), azzurro = sub-rifrazione. " +
         "La linea tratteggiata è il livello scelto.",
-        "Vertical profile of the model cell at the chosen point: N and M (modified refractivity), temperature and dew point, relative humidity. " +
+        "Vertical profile of the model cell at the chosen point: N (solid) and M (dashed, modified refractivity), temperature T and dew point Td (dashed), relative humidity RH. " +
         "Bands: orange = layer with gradient beyond −79 N/km (super-refraction), red = beyond −157 N/km (duct, M decreasing), light blue = sub-refraction. " +
         "The dashed line is the chosen level.");
 }
@@ -1218,11 +1218,14 @@ public sealed class AirColumnView : Control
         top = Math.Max(top, ground + 1500);
         double bottom = Math.Max(0, ground - 100);
 
-        double x0 = 40, yTop = 22, yBot = H - 30;
+        // Claude: 1.7.3, titolo su due righe e scale abbreviate: nel pannello stretto le scritte si sovrapponevano
+        double x0 = 40, yTop = 40, yBot = H - 30;
         double pw = (W - x0 - 36) / 3.0;
         double Y(double z) => yBot - (yBot - yTop) * (z - bottom) / (top - bottom);
         // titolo
-        ctx.DrawText(T(src.where, 11, ink, true), new Point(6, 3));
+        var wl = (src.where ?? "").Split('\n');
+        ctx.DrawText(T(wl[0], 10.5, ink, true), new Point(6, 3));
+        if (wl.Length > 1) ctx.DrawText(T(wl[1], 9.5, mut), new Point(6, 19));
         // suolo
         double yg = Y(ground);
         if (yg < yBot) ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(70, 139, 101, 60)), null, new Rect(x0, yg, pw * 3, yBot - yg));
@@ -1300,7 +1303,10 @@ public sealed class AirColumnView : Control
             double y = Y(lev[ks].Z);
             var acc = Th?.Accent ?? Colors.Black;
             ctx.DrawLine(new Pen(new SolidColorBrush(acc), 1.5, new DashStyle(new double[] { 6, 3 }, 0)), new Point(x0, y), new Point(x0 + pw * 3, y));
-            ctx.DrawText(T(sel <= 0 ? L("suolo", "ground") : $"{selP:0} hPa · {lev[ks].Z:0} m", 9.5, acc, true), new Point(x0 + 4, y - 14));
+            var fl = T(sel <= 0 ? L("suolo", "ground") : $"{selP:0} hPa · {lev[ks].Z:0} m", 9.5, acc, true);
+            double ly = Math.Max(yTop, y - 15);
+            ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(220, (Th?.Panel ?? Colors.White).R, (Th?.Panel ?? Colors.White).G, (Th?.Panel ?? Colors.White).B)), null, new Rect(x0 + 2, ly, fl.Width + 4, fl.Height));
+            ctx.DrawText(fl, new Point(x0 + 4, ly));
         }
         else if (sel > 0)
             ctx.DrawText(T(L($"{selP:0} hPa è sotto il suolo qui", $"{selP:0} hPa is underground here"), 9.5, mut), new Point(x0 + 4, yTop + 2));
@@ -1310,10 +1316,10 @@ public sealed class AirColumnView : Control
             double xl = x0 + panel * pw;
             ctx.DrawText(T(a, 8.5, mut), new Point(xl + 2, yBot + 2));
             var fb = T(b, 8.5, mut); ctx.DrawText(fb, new Point(xl + pw - fb.Width - 2, yBot + 2));
-            var fn = T(name, 9.5, c, true); ctx.DrawText(fn, new Point(xl + (pw - fn.Width) / 2, yBot + 14));
+            var fn = T(name, 9, c, true); ctx.DrawText(fn, new Point(xl + Math.Max(0, (pw - fn.Width) / 2), yBot + 14));
         }
-        Scale(0, $"{nR.lo:0}", $"{nR.hi:0}", L("N  ·  M (tratt.)", "N  ·  M (dashed)"), cN);
-        Scale(1, $"{tR.lo:0}°", $"{tR.hi:0}°", L("T  ·  rugiada (tratt.)", "T  ·  dew (dashed)"), cT);
-        Scale(2, "0%", "100%", L("Umidità rel.", "Rel. humidity"), cH);
+        Scale(0, $"{nR.lo:0}", $"{nR.hi:0}", "N / M", cN);
+        Scale(1, $"{tR.lo:0}°", $"{tR.hi:0}°", "T / Td", cT);
+        Scale(2, "0%", "100%", L("UR", "RH"), cH);
     }
 }
