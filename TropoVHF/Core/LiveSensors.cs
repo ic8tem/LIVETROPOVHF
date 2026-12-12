@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -284,7 +284,10 @@ public sealed class FmDxNet
         {
             try
             {
-                if ((DateTime.UtcNow - listAt).TotalMinutes > 30 || list.Count == 0)
+                // Claude: 1.7.4, la lista si ricarica subito anche quando cambia il QTH (prima restava quella dell'avvio fino a 30 minuti)
+                var qNow = Qth?.Invoke();
+                bool qthMoved = qNow.HasValue != _listQth.HasValue || (qNow.HasValue && Geo.DistKm(qNow.Value, _listQth.Value) > 10);
+                if ((DateTime.UtcNow - listAt).TotalMinutes > 30 || list.Count == 0 || qthMoved)
                 {
                     list = await LoadList(ct); listAt = DateTime.UtcNow; idx = 0; Servers = list.Count; LastError = "";
                 }
@@ -299,9 +302,15 @@ public sealed class FmDxNet
         Running = false;
     }
 
+    LatLon? _listQth;
+
     async Task<List<Srv>> LoadList(CancellationToken ct)
     {
-        var q = Qth();
+        var q = Qth?.Invoke();
+        _listQth = q;
+        // Claude: 1.7.4, senza un QTH valido non si interroga nessun webserver. Prima si prendevano i primi 60 della lista
+        // mondiale in ordine sparso (anche in Russia, segnalazione di EI3KD: hsiv.cloudpub.ru ogni 3 minuti).
+        if (q == null) return new List<Srv>();
         using var resp = await Http.GetAsync(ListUrl, ct);
         resp.EnsureSuccessStatusCode();
         var json = await Compat.ReadString(resp.Content, ct);
@@ -321,7 +330,7 @@ public sealed class FmDxNet
             }
             catch { }
         }
-        if (q != null) res = res.Where(s => Geo.DistKm(q.Value, s.P) <= RadiusKm).OrderBy(s => Geo.DistKm(q.Value, s.P)).ToList();
+        res = res.Where(s => Geo.DistKm(q.Value, s.P) <= RadiusKm).OrderBy(s => Geo.DistKm(q.Value, s.P)).ToList();
         return res.Take(MaxServers).ToList();
     }
 
