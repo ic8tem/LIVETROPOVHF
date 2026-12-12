@@ -17,7 +17,8 @@ public sealed partial class MainWindow : Window
     Palette _th;
     readonly MapView _map;
     readonly DispatcherTimer _timer;
-    string _tab = "map";
+    // [Claude] linguetta d'avvio scelta da variabile d'ambiente (usata dal workflow delle schermate su Linux)
+    string _tab = Environment.GetEnvironmentVariable("LIVETROPOVHF_TAB") is { Length: > 0 } t0 ? t0 : "map";
 
     // controlli aggiornati dal timer
     StackPanel _statusPanel;
