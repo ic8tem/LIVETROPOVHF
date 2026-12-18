@@ -4,6 +4,9 @@ Le versioni 0.x sono beta: compilate dall'autore per prova, non pubblicate come 
 Numerazione: la cifra centrale sale con le funzioni nuove, l'ultima con le sole correzioni.
 Fino alla 0.3.0 il programma si chiamava "Previsione Tropo VHF" (TropoVHF).
 
+## 1.7.5 — 18/12/2026
+- Impostazioni al sicuro: LIVETROPOVHF.ini si salva prima in un file temporaneo forzato sul disco e poi prende il posto del vecchio, che resta come copia di sicurezza LIVETROPOVHF.ini.bak. Se all'avvio il file è rovinato (vuoto, troncato o pieno di zeri per un crash o una mancanza di corrente durante il salvataggio), le impostazioni si riprendono dalla copia di sicurezza.
+
 ## 1.7.4 — 12/12/2026
 - Webserver FM-DX: senza un locatore valido il programma non interroga più nessun webserver. Prima, in quel caso, prendeva i primi 60 della lista mondiale di servers.fmdx.org in ordine sparso, anche lontanissimi (segnalazione di EI3KD: un webserver in Russia, hsiv.cloudpub.ru, interrogato ogni 3 minuti). Con il locatore valido restano i 60 più vicini entro 1500 km, e la lista si rifà subito quando il locatore cambia.
 
