@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 
 namespace TropoVHF.Core;
@@ -42,18 +42,43 @@ public sealed class Settings
         _path = Path.Combine(dir, "LIVETROPOVHF.ini");
         // dal vecchio nome (TropoVHF.ini) si riprendono le impostazioni una volta sola
         try { var old = Path.Combine(dir, "TropoVHF.ini"); if (!File.Exists(_path) && File.Exists(old)) File.Copy(old, _path); } catch { }
+        // Claude: 1.7.5, copia di sicurezza. Se il file è rovinato (vuoto, troncato, pieno di zeri dopo un crash
+        // o una mancanza di corrente durante il salvataggio) si riprendono le impostazioni da LIVETROPOVHF.ini.bak.
+        if (!Load(_path) && Load(_path + ".bak")) RestoredFromBackup = true;
+    }
+
+    /// <summary>Vero se all'avvio il file era rovinato e le impostazioni vengono dalla copia di sicurezza.</summary>
+    public bool RestoredFromBackup { get; private set; }
+
+    static bool Valid(string path)
+    {
         try
         {
-            if (!File.Exists(_path)) return;
-            foreach (var raw in File.ReadAllLines(_path))
+            if (!File.Exists(path)) return false;
+            var t = File.ReadAllText(path);
+            return t.Length > 0 && t.IndexOf('\0') < 0 && t.IndexOf('=') > 0;
+        }
+        catch { return false; }
+    }
+
+    bool Load(string path)
+    {
+        if (!Valid(path)) return false;
+        try
+        {
+            var kv = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var raw in File.ReadAllLines(path))
             {
                 var l = raw.Trim();
-                if (l.Length == 0 || l.StartsWith(';') || l.StartsWith('#')) continue;
+                if (l.Length == 0 || l.StartsWith(";") || l.StartsWith("#")) continue;
                 int i = l.IndexOf('=');
-                if (i > 0) _kv[l.Substring(0, i).Trim()] = l.Substring(i + 1).Trim();
+                if (i > 0) kv[l.Substring(0, i).Trim()] = l.Substring(i + 1).Trim();
             }
+            if (kv.Count == 0) return false;
+            foreach (var e in kv) _kv[e.Key] = e.Value;
+            return true;
         }
-        catch { }
+        catch { return false; }
     }
 
     public string Get(string k, string def) => _kv.TryGetValue(k, out var v) ? v : def;
@@ -79,7 +104,22 @@ public sealed class Settings
             sb.Append("; LIVETROPOVHF - impostazioni (file portabile accanto al programma)\r\n");
             foreach (var k in _kv.Keys.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
                 sb.Append(k).Append('=').Append(_kv[k]).Append("\r\n");
-            File.WriteAllText(_path, sb.ToString(), new UTF8Encoding(false));
+            // Claude: 1.7.5, salvataggio sicuro: si scrive un file temporaneo, lo si forza sul disco e poi lo si mette
+            // al posto del vecchio, che diventa la copia di sicurezza .bak (solo se era integro).
+            var tmp = _path + ".tmp";
+            var bytes = new UTF8Encoding(false).GetBytes(sb.ToString());
+            using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                fs.Write(bytes, 0, bytes.Length);
+                fs.Flush(true);
+            }
+            if (File.Exists(_path) && Valid(_path))
+            {
+                try { File.Replace(tmp, _path, _path + ".bak", true); return; }
+                catch { File.Copy(_path, _path + ".bak", true); }
+            }
+            if (File.Exists(_path)) File.Delete(_path);
+            File.Move(tmp, _path);
         }
         catch { }
     }
