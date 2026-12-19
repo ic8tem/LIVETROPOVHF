@@ -72,3 +72,90 @@ limite di Open-Meteo raggiunto, riprendo al prossimo giro
 limite di Open-Meteo raggiunto, riprendo al prossimo giro
 == gfs archivio 9000 (2026-12-18)
 limite di Open-Meteo raggiunto, riprendo al prossimo giro
+== gfs archivio 9000 (2026-12-19)
+tutto scaricato: 643 celle-mese in questo giro
+== dataset archivio
+5091840 profili GFS
+2021-04: 21619 aperture, 17618 non aperture (campione 15%) finora
+2021-05: 41408 aperture, 33792 non aperture (campione 15%) finora
+2021-06: 55852 aperture, 49476 non aperture (campione 15%) finora
+2021-07: 70988 aperture, 64274 non aperture (campione 15%) finora
+2021-08: 87386 aperture, 80972 non aperture (campione 15%) finora
+2021-09: 105720 aperture, 103396 non aperture (campione 15%) finora
+2021-10: 121877 aperture, 122344 non aperture (campione 15%) finora
+2021-11: 139285 aperture, 141111 non aperture (campione 15%) finora
+2021-12: 168247 aperture, 174452 non aperture (campione 15%) finora
+2022-01: 206867 aperture, 219956 non aperture (campione 15%) finora
+2022-02: 232424 aperture, 244490 non aperture (campione 15%) finora
+2022-03: 250455 aperture, 257843 non aperture (campione 15%) finora
+2022-04: 265730 aperture, 268846 non aperture (campione 15%) finora
+2022-05: 282222 aperture, 279888 non aperture (campione 15%) finora
+2022-06: 299013 aperture, 291345 non aperture (campione 15%) finora
+2022-07: 318920 aperture, 305638 non aperture (campione 15%) finora
+2022-08: 337533 aperture, 317958 non aperture (campione 15%) finora
+2022-09: 354865 aperture, 329540 non aperture (campione 15%) finora
+2022-10: 371550 aperture, 343001 non aperture (campione 15%) finora
+2022-11: 389446 aperture, 357122 non aperture (campione 15%) finora
+2022-12: 414564 aperture, 380264 non aperture (campione 15%) finora
+2023-01: 441635 aperture, 406945 non aperture (campione 15%) finora
+2023-02: 465484 aperture, 430469 non aperture (campione 15%) finora
+2023-03: 487133 aperture, 450120 non aperture (campione 15%) finora
+2023-04: 512542 aperture, 476457 non aperture (campione 15%) finora
+2023-05: 534179 aperture, 495207 non aperture (campione 15%) finora
+2023-06: 553290 aperture, 515025 non aperture (campione 15%) finora
+2023-07: 577142 aperture, 539929 non aperture (campione 15%) finora
+2023-08: 595370 aperture, 555904 non aperture (campione 15%) finora
+2023-09: 616910 aperture, 576512 non aperture (campione 15%) finora
+2023-10: 636853 aperture, 599461 non aperture (campione 15%) finora
+2023-11: 660903 aperture, 622836 non aperture (campione 15%) finora
+2023-12: 683678 aperture, 646496 non aperture (campione 15%) finora
+2024-01: 711395 aperture, 670554 non aperture (campione 15%) finora
+2024-02: 751909 aperture, 706177 non aperture (campione 15%) finora
+2024-03: 780560 aperture, 732815 non aperture (campione 15%) finora
+2024-04: 804241 aperture, 754343 non aperture (campione 15%) finora
+2024-05: 824209 aperture, 770083 non aperture (campione 15%) finora
+2024-06: 842430 aperture, 782644 non aperture (campione 15%) finora
+2024-07: 860599 aperture, 796129 non aperture (campione 15%) finora
+2024-08: 881582 aperture, 814452 non aperture (campione 15%) finora
+2024-09: 898510 aperture, 829388 non aperture (campione 15%) finora
+2024-10: 924025 aperture, 850892 non aperture (campione 15%) finora
+2024-11: 950016 aperture, 872236 non aperture (campione 15%) finora
+2024-12: 979741 aperture, 898343 non aperture (campione 15%) finora
+2025-01: 1007070 aperture, 922220 non aperture (campione 15%) finora
+2025-02: 1034482 aperture, 946740 non aperture (campione 15%) finora
+2025-03: 1060270 aperture, 967985 non aperture (campione 15%) finora
+2025-04: 1079183 aperture, 983588 non aperture (campione 15%) finora
+2025-05: 1096865 aperture, 998515 non aperture (campione 15%) finora
+2025-06: 1114845 aperture, 1015254 non aperture (campione 15%) finora
+2025-07: 1131300 aperture, 1031230 non aperture (campione 15%) finora
+2025-08: 1152567 aperture, 1050259 non aperture (campione 15%) finora
+2025-09: 1170907 aperture, 1070788 non aperture (campione 15%) finora
+2025-10: 1191417 aperture, 1091372 non aperture (campione 15%) finora
+2025-11: 1208964 aperture, 1110201 non aperture (campione 15%) finora
+2025-12: 1231521 aperture, 1136899 non aperture (campione 15%) finora
+2026-01: 1258915 aperture, 1160613 non aperture (campione 15%) finora
+2026-02: 1283302 aperture, 1180219 non aperture (campione 15%) finora
+2026-03: 1306455 aperture, 1197657 non aperture (campione 15%) finora
+2026-04: 1320791 aperture, 1208149 non aperture (campione 15%) finora
+2026-05: 1335017 aperture, 1219119 non aperture (campione 15%) finora
+2026-06: 1352014 aperture, 1232400 non aperture (campione 15%) finora
+2026-07: 1370862 aperture, 1245753 non aperture (campione 15%) finora
+2026-08: 1387072 aperture, 1258995 non aperture (campione 15%) finora
+2026-09: 1407984 aperture, 1275755 non aperture (campione 15%) finora
+2026-10: 1428533 aperture, 1292598 non aperture (campione 15%) finora
+== addestra archivio
+# Modello statistico delle aperture tropo sui 2 m — prova per regioni lasciate fuori
+
+Righe: 2721131 (1428533 aperture, 1292598 non aperture campionate al 15%).
+
+| Regione di prova | Righe | Aperture | AUC modello | AUC solo condotto/gradiente | Brier |
+|---|---|---|---|---|---|
+| EU | 555275 | 273560 | 0.800 | 0.467 | 0.202 |
+| AM | 14210 | 8571 | 0.856 | 0.491 | 0.146 |
+| AS | 1 | 0 | — | — | — |
+| OC | 2151645 | 1146402 | 0.843 | 0.551 | 0.158 |
+
+AUC 0,5 = a caso, 1 = perfetto. «Solo condotto/gradiente» usa il solo gradiente più negativo lungo la tratta: il modello serve se lo batte nella regione che non ha mai visto.
+
+Grandezze: Km, LocalHour, MonthSin, MonthCos, AbsLat, Ns_mean, Ns_ext, DN1km_mean, DN1km_ext, MaxGrad_mean, MaxGrad_ext, Duct_mean, Duct_ext, DuctBaseAgl_mean, DuctBaseAgl_ext, DuctThick_mean, DuctThick_ext, DuctDef_mean, DuctDef_ext, SurfDuct_mean, SurfDuct_ext, LayerDb_mean, LayerDb_ext, Blh_mean, Blh_ext, Wind10_mean, Wind10_ext, Cape_mean, Cape_ext, StabDb_mean, StabDb_ext, KDrop_mean, KDrop_ext, Sea_mean, Sea_ext, SeaAirDb_mean, SeaAirDb_ext, W850_mean, W850_ext, VertDb_mean, VertDb_ext.
+
