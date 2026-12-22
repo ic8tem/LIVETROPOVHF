@@ -1,4 +1,4 @@
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
@@ -837,7 +837,7 @@ public sealed partial class MainWindow : Window
     {
         return item switch
         {
-            "fc" => Lang.Tr("Propria (β)", "Own (β)"),
+            "fc" => Lang.Tr("Propria", "Own"),
             "hepburn" => Lang.T("tab.hep"),
             "f5len" => Lang.T("tab.f5"),
             "collect:dx" => "DX cluster",

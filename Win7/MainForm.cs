@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Windows.Forms;
 using TropoVHF.Core;
 using TropoVHF.Ui;
@@ -606,7 +606,7 @@ public sealed partial class MainForm : Form
     {
         switch (item)
         {
-            case "fc": return Lang.Tr("Propria (β)", "Own (β)");
+            case "fc": return Lang.Tr("Propria", "Own");
             case "hepburn": return Lang.T("tab.hep");
             case "f5len": return Lang.T("tab.f5");
             case "collect:dx": return "DX cluster";
