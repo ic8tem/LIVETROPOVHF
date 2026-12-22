@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -146,5 +146,38 @@ public static class Coverage
         res.Seconds = sw.Elapsed.TotalSeconds;
         CalcLog.W($"TEMPI copertura: {CalcLog.Dur(sw.Elapsed.TotalMilliseconds)}; riquadri DEM mancanti {res.DemMissing}");
         return res;
+    }
+
+    /// <summary>Scomposizione di P.452-18 fino a un punto (stessi dati della mappa): per il riquadro del punto scelto.</summary>
+    public static async Task<(P452Out o, double dN, double n0, int n)> Explain(CoverageInput a, LatLon p, Srtm srtm, OwnForecast own, CancellationToken ct)
+    {
+        double D = Geo.DistKm(a.Tx, p), az = Geo.Azimuth(a.Tx, p);
+        double ds = Math.Max(0.1, Math.Min(0.5, D / 1000));
+        int n = Math.Max(3, (int)Math.Ceiling(D / ds) + 1);
+        var pts = new List<LatLon>(n); var dist = new double[n];
+        for (int k = 0; k < n; k++) { dist[k] = Math.Min(D, k * ds); pts.Add(Geo.Destination(a.Tx, az, dist[k])); }
+        srtm.Near = new[] { a.Tx, p };
+        var (hh, ok) = await srtm.Heights(pts, ct);
+        var h = new double[n]; var sea = new bool[n];
+        for (int k = 0; k < n; k++) { h[k] = double.IsNaN(hh[k]) || !ok[k] ? 0 : Math.Max(0, hh[k]); sea[k] = h[k] <= 0.5; }
+        double dN = 45, n0 = 325;
+        if (a.UseForecast && own != null && own.HasData)
+        {
+            var sel = new List<(double dn, double ns)>();
+            for (double d = 0; d <= D; d += 25) { var q = pts[Math.Min(n - 1, (int)Math.Round(d / ds))]; var pr = own.At(q.Lat, q.Lon, a.Utc); if (pr != null && !double.IsNaN(pr.DN1km)) sel.Add((-pr.DN1km, pr.Ns)); }
+            if (sel.Count > 0) { var dns = sel.Select(x => x.dn).OrderBy(x => x).ToList(); dN = dns[dns.Count / 2]; n0 = sel.Average(x => x.ns); }
+        }
+        dN = Math.Max(1, Math.Min(150, dN)); n0 = Math.Max(250, Math.Min(400, n0));
+        bool anySea = sea.Any(x => x);
+        double dct = 0; for (int k = 0; k < n && !sea[k]; k++) dct = dist[k];
+        double dcr = 0; for (int k = n - 1; k >= 0 && !sea[k]; k--) dcr = D - dist[k];
+        var o = P452.Compute(new P452In
+        {
+            Dist = dist, H = h, Sea = sea, FGHz = a.FreqMHz / 1000, P = LinkCalc.P452P, Htg = Math.Max(0.5, a.TxAglM), Hrg = Math.Max(0.5, a.RxAglM),
+            Gt = a.TxGainDbi, Gr = a.RxGainDbi, Dct = anySea ? dct : 500, Dcr = anySea ? dcr : 500, DN = dN, N0 = n0, LatCenter = Geo.Destination(a.Tx, az, D / 2).Lat
+        });
+        CalcLog.W($"Copertura, punto {p.Lat:0.000}, {p.Lon:0.000} ({D:0} km, az {az:0}°): ΔN {dN:0.0}, N0 {n0:0}, θ {o.Theta:0.0} mrad, θt {o.ThetaT:0.0}, θr {o.ThetaR:0.0}; " +
+                  $"spazio libero {o.Lbfsg:0.0}, diffrazione {o.Ldp:0.0}, troposcatter {o.Lbs:0.0}, condotti {o.Lba:0.0} → Lb {o.Lb:0.0} dB");
+        return (o, dN, n0, n);
     }
 }

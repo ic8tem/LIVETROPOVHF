@@ -1352,8 +1352,8 @@ public sealed class CoveragePainter
         if (key != _key || _geo == null)
         {
             _key = key;
-            _geo = new StreamGeometry[9];
-            var ctxs = new StreamGeometryContext[9];
+            _geo = new StreamGeometry[10];                 // 0–8 = S1–S9, 9 = calcolato ma sotto S1
+            var ctxs = new StreamGeometryContext[10];
             try
             {
                 int nAz = r.Az.Length, nR = r.Dist.Length; double da = 360.0 / nAz, half = r.StepKm / 2;
@@ -1363,18 +1363,21 @@ public sealed class CoveragePainter
                         double v = r.Dbm[i, j];
                         if (double.IsNaN(v)) continue;
                         int k = Coverage.SUnit(v + r.CalibDb, s9, st);
-                        if (k < 1) continue;
+                        if (k < 0) continue;
+                        int gi = k == 0 ? 9 : k - 1;
                         double d0 = Math.Max(0, r.Dist[j] - half), d1 = r.Dist[j] + half, a0 = r.Az[i] - da / 2, a1 = r.Az[i] + da / 2;
                         if (!Map.Screen(Geo.Destination(r.Tx, a0, d0), out var p0) || !Map.Screen(Geo.Destination(r.Tx, a0, d1), out var p1) ||
                             !Map.Screen(Geo.Destination(r.Tx, a1, d1), out var p2) || !Map.Screen(Geo.Destination(r.Tx, a1, d0), out var p3)) continue;
-                        if (_geo[k - 1] == null) { _geo[k - 1] = new StreamGeometry(); ctxs[k - 1] = _geo[k - 1].Open(); }
-                        var c = ctxs[k - 1];
+                        if (_geo[gi] == null) { _geo[gi] = new StreamGeometry(); ctxs[gi] = _geo[gi].Open(); }
+                        var c = ctxs[gi];
                         c.BeginFigure(p0, true); c.LineTo(p1); c.LineTo(p2); c.LineTo(p3); c.EndFigure(true);
                     }
             }
             finally { foreach (var c in ctxs) c?.Dispose(); }
         }
         byte al = (byte)Math.Clamp(Opacity() * 255, 0, 255);
+        // sotto S1: velo grigio leggero, per vedere fin dove arriva il calcolo
+        if (_geo[9] != null) ctx.DrawGeometry(new SolidColorBrush(Color.FromArgb((byte)(al / 4), 90, 100, 110)), null, _geo[9]);
         for (int k = 0; k < 9; k++)
             if (_geo[k] != null)
             {
@@ -1397,7 +1400,7 @@ public sealed class CoveragePainter
         ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(225, 8, 17, 26)), null, new Rect(x0 - 6, y0 - 22, lw + 12, 64), 8, 8);
         ctx.DrawText(T(Ui.Lang.Tr("Livello all'ingresso del ricevitore del corrispondente", "Level at the other station's receiver input") +
                        $" · S9 = {s9:0} dBm · {st:0} dB/S", 10.5, Colors.White), new Point(x0, y0 - 18));
-        ctx.DrawRectangle(null, new Pen(new SolidColorBrush(Color.FromRgb(74, 98, 114)), 1, new DashStyle(new double[] { 3, 2 }, 0)), new Rect(x0 + 1, y0 + 1, cw - 4, 12));
+        ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(70, 90, 100, 110)), new Pen(new SolidColorBrush(Color.FromRgb(74, 98, 114)), 1, new DashStyle(new double[] { 3, 2 }, 0)), new Rect(x0 + 1, y0 + 1, cw - 4, 12));
         ctx.DrawText(T(Ui.Lang.Tr("sotto S1", "below S1"), 9.5, Color.FromRgb(159, 179, 192)), new Point(x0 + 2, y0 + 17));
         for (int k = 1; k <= 9; k++)
         {

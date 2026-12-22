@@ -15,6 +15,8 @@ public sealed partial class MainForm
     AC.ControlHost _covMapHost;
     CoveragePainter _covPaint;
     CoverageResult _covLast;
+    CoverageInput _covInput;
+    int _covExplainSeq;
     CancellationTokenSource _covCts;
     Label _covStatus, _covInfo, _covRadiusLbl, _covTime;
     CheckBox _covB3, _covB6;
@@ -146,6 +148,7 @@ public sealed partial class MainForm
             RxAglM = CNum("cov_rx_agl", 10), RxGainDbi = CNum("cov_rx_gain", 12), RxCableDb = CNum("cov_rx_cable", 1),
             FreqMHz = FcFreq, RadiusKm = Math.Clamp(_st.S.GetInt("cov_r", 500), 10, 1000), Utc = FcTime, UseForecast = _st.S.GetBool("cov_fc", true)
         };
+        _covInput = a;
         _srtm.Progress = CovSetStatus;
         Task.Run(async () =>
         {
@@ -202,5 +205,22 @@ public sealed partial class MainForm
                $"EIRP {r.EirpDbm:0.0} dBm · " + L("perdita di tratta", "path loss") + $" {r.EirpDbm - (v - r.CalibDb) + CNum("cov_rx_gain", 12) - CNum("cov_rx_cable", 1):0.0} dB" +
                (Math.Abs(r.CalibDb) > 0.05 ? " · " + L("taratura", "calibration") + $" {r.CalibDb:+0.0;−0.0} dB" : "") +
                "\r\n" + L("Per il calcolo completo di questa tratta (S/N per modo, strati, puntamento) usa la linguetta «Propria».", "For the full computation of this path (S/N per mode, layers, heading) use the «Own» tab."));
+        if (double.IsNaN(v) || _covInput == null) return;
+        int seq = ++_covExplainSeq; var inp = _covInput; string head = _covInfo.Text;
+        Task.Run(async () =>
+        {
+            try
+            {
+                var (o, dN, n0, _) = await Coverage.Explain(inp, p, _srtm, _own, CancellationToken.None);
+                double lvl = 10 * Math.Log10(Math.Max(0.001, inp.PowerW) * 1000) - inp.TxCableDb + inp.TxGainDbi - o.Lb + inp.RxGainDbi - inp.RxCableDb + (_covLast?.CalibDb ?? 0);
+                string t = "\r\n" + L("Sul profilo esatto fino al punto (P.452-18 al 20% del tempo):", "On the exact profile to the point (P.452-18 at 20% of time):") + "\r\n" +
+                           L("spazio libero e gas", "free space and gas") + $" {o.Lbfsg:0.0} dB · " + L("diffrazione sul terreno", "terrain diffraction") + $" {o.Ldp:0.0} dB\r\n" +
+                           L("troposcatter", "troposcatter") + $" {o.Lbs:0.0} dB · " + L("condotti e strati", "ducts and layers") + $" {o.Lba:0.0} dB\r\n" +
+                           L("perdita risultante", "resulting loss") + $" {o.Lb:0.0} dB → {lvl:0.0} dBm · ΔN {dN:0} N/km, N0 {n0:0}" +
+                           (o.Los ? " · " + L("in vista ottica", "line of sight") : "");
+                Ui(() => { if (seq == _covExplainSeq && _covInfo != null) _covInfo.Text = head + t; });
+            }
+            catch (Exception ex) { CalcLog.W("copertura, scomposizione del punto: " + ex.Message); }
+        });
     }
 }
