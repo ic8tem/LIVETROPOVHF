@@ -704,6 +704,7 @@ public sealed partial class MainWindow : Window
         _tabContent["hepburn"] = BuildTropoTab("hepburn");
         _tabContent["f5len"] = BuildTropoTab("f5len");
         _tabContent["fc"] = BuildForecastTab();
+        _tabContent["cov"] = BuildCoverageTab();   // 1.8.0
         _tabContent["graves"] = BuildGravesTab();
         _tabContent["sus"] = BuildSuspectsTab();
         _tabContent["collect"] = BuildCollectTab();
@@ -809,7 +810,7 @@ public sealed partial class MainWindow : Window
     static readonly (string id, string[] items)[] Groups =
     {
         ("map", new[] { "map" }),
-        ("prev", new[] { "fc", "hepburn", "f5len" }),
+        ("prev", new[] { "fc", "cov", "hepburn", "f5len" }),
         ("graves", new[] { "graves" }),
         ("data", new[] { "collect:dx", "collect:psk", "collect:rbn", "collect:udp", "collect:calls", "sus" }),
         ("guide", new[] { "doc1", "doc2", "doc3", "doc4", "doc5", "doc6" }),
@@ -838,6 +839,7 @@ public sealed partial class MainWindow : Window
         return item switch
         {
             "fc" => Lang.Tr("Propria", "Own"),
+            "cov" => Lang.Tr("Copertura", "Coverage"),
             "hepburn" => Lang.T("tab.hep"),
             "f5len" => Lang.T("tab.f5"),
             "collect:dx" => "DX cluster",
@@ -962,6 +964,7 @@ public sealed partial class MainWindow : Window
             kv.Value.FontWeight = on ? FontWeight.SemiBold : FontWeight.Normal;
         }
         if (key == "hepburn" || key == "f5len") FillTropoTab(key);
+        if (key == "cov") CovTimeLabel();
         RefreshSubBar();
         RefreshLogs(true);
     }

@@ -1,0 +1,217 @@
+using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Threading;
+using TropoVHF.Core;
+using TropoVHF.Forecast;
+
+namespace TropoVHF.Ui;
+
+// 1.8.0 — linguetta «Copertura»: livelli di ricezione previsti punto per punto attorno alla propria stazione.
+public sealed partial class MainWindow
+{
+    MapView _covMap;
+    CoveragePainter _covPaint;
+    CoverageResult _covLast;
+    CancellationTokenSource _covCts;
+    TextBlock _covStatus, _covInfo, _covRadiusLbl, _covGtx, _covTime;
+    readonly Dictionary<string, TextBox> _covBox = new();
+
+    double CNum(string key, double def)
+    {
+        if (!_covBox.TryGetValue(key, out var tb)) return def;
+        var s = (tb.Text ?? "").Trim().Replace(',', '.').Replace('−', '-');
+        return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : def;
+    }
+
+    double CovS9 => CNum("cov_s9", -93);
+    double CovStep => _st.S.GetInt("cov_step", 3) == 6 ? 6 : 3;
+
+    Control BuildCoverageTab()
+    {
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("380,*") };
+        var col = new StackPanel { Spacing = 10, Margin = new Thickness(14) };
+        col.Children.Add(new TextBlock { Text = L("Copertura", "Coverage"), FontSize = (18) * UiScale.F, FontWeight = FontWeight.Bold, Foreground = B(_th.Accent) });
+        var intro = TB(L("Livello previsto all'ingresso del ricevitore del corrispondente, punto per punto attorno alla tua stazione: terreno reale (Copernicus 30 m, TINITALY in Italia), mare e coste, condotti della previsione propria (ITU-R P.452-18). Banda e ora sono quelle della linguetta «Propria». Manuale delle previsioni, § 14 bis.",
+                         "Predicted level at the other station's receiver input, point by point around your station: real terrain (Copernicus 30 m, TINITALY in Italy), sea and coasts, ducts from the own forecast (ITU-R P.452-18). Band and hour are those of the «Own» tab. Forecast manual, § 14 bis."), 12, _th.Muted);
+        intro.TextWrapping = TextWrapping.Wrap;
+        col.Children.Add(intro);
+
+        TextBox Field(string key, string def, double w = 90)
+        {
+            var t = Pill(_st.S.Get(key, def), w);
+            t.TextChanged += (_, _) => { _st.S.Set(key, (t.Text ?? "").Trim()); _st.Dirty = true; if (key == "cov_s9") _covMap?.InvalidateVisual(); };
+            _covBox[key] = t;
+            return t;
+        }
+        Control Row(string label, Control c, Control extra = null)
+        {
+            var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            sp.Children.Add(new Border { Width = 200, Child = new TextBlock { Text = label, FontSize = (12) * UiScale.F, Foreground = B(_th.Muted), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center } });
+            sp.Children.Add(c);
+            if (extra != null) sp.Children.Add(extra);
+            return sp;
+        }
+
+        // la mia stazione: valori di partenza dalla linguetta «Propria»
+        var me = new StackPanel { Spacing = 6 };
+        me.Children.Add(TB(L("La mia stazione", "My station"), 14, _th.Text, true));
+        me.Children.Add(Row(L("Locatore (quello in alto)", "Locator (the one at the top)"), TB(_st.Loc ?? "", 12, _th.Text, true, true)));
+        me.Children.Add(Row(L("Antenna dal suolo, m", "Antenna above ground, m"), Field("cov_tx_agl", _st.S.Get("fc_tx_agl", "10"))));
+        me.Children.Add(Row(L("Potenza, W", "Power, W"), Field("cov_tx_w", _st.S.Get("fc_tx_w", "100"))));
+        _covGtx = TB("", 11, _th.Muted);
+        double g0 = Dl6wu.GainDbi(double.TryParse(_st.S.Get("fc_tx_boom", "2").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var bm) ? bm : 2, FcFreq);
+        me.Children.Add(Row(L("Guadagno dell'antenna, dBi", "Antenna gain, dBi"), Field("cov_tx_gain", g0.ToString("0.0", CultureInfo.InvariantCulture))));
+        me.Children.Add(Row(L("Perdita del cavo, dB", "Cable loss, dB"), Field("cov_tx_cable", _st.S.Get("fc_tx_cable", "1"))));
+        col.Children.Add(Card(me, new Thickness(0)));
+
+        var rx = new StackPanel { Spacing = 6 };
+        rx.Children.Add(TB(L("Il corrispondente (uguale in ogni punto)", "The other station (same everywhere)"), 14, _th.Text, true));
+        rx.Children.Add(Row(L("Antenna dal suolo, m", "Antenna above ground, m"), Field("cov_rx_agl", "10")));
+        rx.Children.Add(Row(L("Guadagno dell'antenna, dBi", "Antenna gain, dBi"), Field("cov_rx_gain", "12")));
+        rx.Children.Add(Row(L("Perdita del cavo, dB", "Cable loss, dB"), Field("cov_rx_cable", "1")));
+        col.Children.Add(Card(rx, new Thickness(0)));
+
+        var sc = new StackPanel { Spacing = 6 };
+        sc.Children.Add(TB(L("Scala S-meter e raggio", "S-meter scale and radius"), 14, _th.Text, true));
+        sc.Children.Add(Row(L("S9 corrisponde a, dBm", "S9 equals, dBm"), Field("cov_s9", "-93")));
+        var seg = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        var b3 = new ToggleButton { Content = L("3 dB per punto S", "3 dB per S-unit"), IsChecked = CovStep == 3, FontSize = (12) * UiScale.F };
+        var b6 = new ToggleButton { Content = L("6 dB (IARU)", "6 dB (IARU)"), IsChecked = CovStep == 6, FontSize = (12) * UiScale.F };
+        b3.Click += (_, _) => { _st.S.SetInt("cov_step", 3); _st.Dirty = true; b3.IsChecked = true; b6.IsChecked = false; _covMap?.InvalidateVisual(); CovShowInfo(); };
+        b6.Click += (_, _) => { _st.S.SetInt("cov_step", 6); _st.Dirty = true; b6.IsChecked = true; b3.IsChecked = false; _covMap?.InvalidateVisual(); CovShowInfo(); };
+        ToolTip.SetTip(b6, L("Raccomandazione IARU R1 per le VHF: S9 = −93 dBm e 6 dB per punto S, quindi S1 = −141 dBm.", "IARU R1 recommendation for VHF: S9 = −93 dBm and 6 dB per S-unit, so S1 = −141 dBm."));
+        seg.Children.Add(b3); seg.Children.Add(b6);
+        sc.Children.Add(seg);
+        int r0 = Math.Clamp(_st.S.GetInt("cov_r", 500), 10, 1000);
+        _covRadiusLbl = TB($"{r0} km", 12, _th.Accent, true);
+        var sl = new Slider { Minimum = 10, Maximum = 1000, Value = r0, Width = 200, TickFrequency = 10, IsSnapToTickEnabled = true };
+        sl.PropertyChanged += (_, e) => { if (e.Property == Slider.ValueProperty) { int v = (int)sl.Value; _covRadiusLbl.Text = $"{v} km"; _st.S.SetInt("cov_r", v); _st.Dirty = true; } };
+        sc.Children.Add(Row(L("Raggio della mappa (10–1000 km)", "Map radius (10–1000 km)"), sl, _covRadiusLbl));
+        var useFc = new CheckBox { Content = L("Condotti e rifrazione dalla previsione propria", "Ducts and refraction from the own forecast"), IsChecked = _st.S.GetBool("cov_fc", true), FontSize = (12) * UiScale.F };
+        useFc.IsCheckedChanged += (_, _) => { _st.S.SetBool("cov_fc", useFc.IsChecked == true); _st.Dirty = true; };
+        ToolTip.SetTip(useFc, L("Spento: ΔN 45 N/km e N0 325 (valori medi), cioè la copertura in condizioni normali.", "Off: ΔN 45 N/km and N0 325 (average values), i.e. coverage in normal conditions."));
+        sc.Children.Add(useFc);
+        _covTime = TB("", 12, _th.Sub);
+        sc.Children.Add(_covTime);
+        col.Children.Add(Card(sc, new Thickness(0)));
+
+        var cal = new StackPanel { Spacing = 6 };
+        cal.Children.Add(TB(L("Taratura con un rapporto vero (facoltativa)", "Calibration with a real report (optional)"), 14, _th.Text, true));
+        var calTxt = TB(L("Un collegamento reale: locatore del corrispondente e livello che ha letto. La mappa si sposta della differenza.", "A real contact: the other station's locator and the level it read. The map shifts by the difference."), 11, _th.Muted);
+        calTxt.TextWrapping = TextWrapping.Wrap;
+        cal.Children.Add(calTxt);
+        cal.Children.Add(Row(L("Locatore", "Locator"), Field("cov_cal_loc", "", 120)));
+        cal.Children.Add(Row(L("Livello ricevuto, dBm", "Received level, dBm"), Field("cov_cal_dbm", "")));
+        cal.Children.Add(new StackPanel
+        {
+            Orientation = Orientation.Horizontal, Spacing = 8,
+            Children = { OutlineButton(L("Applica", "Apply"), () => CovCalibrate(true)), OutlineButton(L("Togli", "Remove"), () => CovCalibrate(false)) }
+        });
+        col.Children.Add(Card(cal, new Thickness(0)));
+
+        col.Children.Add(new StackPanel
+        {
+            Orientation = Orientation.Horizontal, Spacing = 8,
+            Children = { PrimaryButton(L("Calcola la copertura", "Compute coverage"), CovCompute), OutlineButton(L("Ferma", "Stop"), () => _covCts?.Cancel()) }
+        });
+        _covStatus = TB(L("Nessun calcolo ancora.", "No computation yet."), 12, _th.Sub);
+        _covStatus.TextWrapping = TextWrapping.Wrap;
+        col.Children.Add(_covStatus);
+        _covInfo = TB("", 12, _th.Text);
+        _covInfo.TextWrapping = TextWrapping.Wrap;
+        col.Children.Add(Card(_covInfo, new Thickness(0)));
+
+        g.Children.Add(new Border { Background = B(_th.Panel), BorderBrush = B(_th.Line), BorderThickness = new Thickness(0, 0, 1, 0), Child = new ScrollViewer { Content = col } });
+        _covMap = new MapView(_st, _th) { PreviewSource = "own" };
+        _covPaint = new CoveragePainter { Map = _covMap, Th = _th, Result = () => _covLast, S9 = () => CovS9, Step = () => CovStep };
+        _covMap.OwnLayer = ctx => _covPaint.DrawLayer(ctx);
+        _covMap.OwnOverlay = ctx => _covPaint.DrawOverlay(ctx);
+        _covMap.SelectionChanged += CovShowInfo;
+        Grid.SetColumn(_covMap, 1);
+        g.Children.Add(_covMap);
+        CovTimeLabel();
+        return g;
+    }
+
+    void CovTimeLabel()
+    {
+        if (_covTime == null) return;
+        var t = FcTime;
+        _covTime.Text = L("Ora della previsione: ", "Forecast hour: ") + $"{t:dd/MM HH}:00 UTC · {FcFreq:0.0} MHz" + (_own.HasData ? "" : L(" (previsione propria non scaricata: valori medi)", " (own forecast not downloaded: average values)"));
+    }
+
+    void CovSetStatus(string s) => Dispatcher.UIThread.Post(() => { if (_covStatus != null) _covStatus.Text = s; });
+
+    void CovCompute()
+    {
+        if (!_st.TryQth(out var q)) { CovSetStatus(L("Locatore della mia stazione non valido (riga in alto).", "Invalid own locator (top bar).")); return; }
+        _covCts?.Cancel(); _covCts = new CancellationTokenSource();
+        var ct = _covCts.Token;
+        CovTimeLabel();
+        var a = new CoverageInput
+        {
+            Tx = q, TxAglM = CNum("cov_tx_agl", 10), PowerW = CNum("cov_tx_w", 100), TxGainDbi = CNum("cov_tx_gain", 13), TxCableDb = CNum("cov_tx_cable", 1),
+            RxAglM = CNum("cov_rx_agl", 10), RxGainDbi = CNum("cov_rx_gain", 12), RxCableDb = CNum("cov_rx_cable", 1),
+            FreqMHz = FcFreq, RadiusKm = Math.Clamp(_st.S.GetInt("cov_r", 500), 10, 1000), Utc = FcTime, UseForecast = _st.S.GetBool("cov_fc", true)
+        };
+        _srtm ??= new Srtm(FcHttp);
+        _srtm.Progress = CovSetStatus;
+        Task.Run(async () =>
+        {
+            try
+            {
+                var r = await Coverage.Compute(a, _srtm, _own, CovSetStatus, ct);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    _covLast = r;
+                    CovCalibrate(LocatorX.TryParse(_st.S.Get("cov_cal_loc", ""), out _) && _st.S.Get("cov_cal_dbm", "") != "", quiet: true);
+                    _covMap?.InvalidateVisual();
+                    CovShowInfo();
+                });
+                CovSetStatus(L("Copertura calcolata", "Coverage computed") + $": {r.RadiusKm:0} km, {r.Az.Length} " + L("direzioni", "bearings") + $", EIRP {r.EirpDbm:0.0} dBm, " +
+                             L("in ", "in ") + CalcLog.Dur(r.Seconds * 1000) + (r.DemMissing > 0 ? L($" · {r.DemMissing} riquadri del terreno non scaricati (trattati come mare)", $" · {r.DemMissing} terrain tiles not downloaded (treated as sea)") : "") +
+                             L(". Clic sulla mappa per il livello di un punto.", ". Click the map for a point's level."));
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { CovSetStatus(L("Interrotto.", "Stopped.")); }
+            catch (Exception ex) { CalcLog.W("ERRORE copertura: " + ex); ErrorLog.Write(ex, "copertura"); CovSetStatus(L("Errore: ", "Error: ") + ex.Message); }
+        });
+    }
+
+    /// <summary>Taratura: la mappa si sposta della differenza fra il livello letto e quello calcolato nel punto del rapporto.</summary>
+    void CovCalibrate(bool on, bool quiet = false)
+    {
+        if (_covLast == null) { if (!quiet) CovSetStatus(L("Prima calcola la copertura.", "Compute the coverage first.")); return; }
+        _covLast.CalibDb = 0;
+        if (on)
+        {
+            if (!LocatorX.TryParse(_st.S.Get("cov_cal_loc", "").Trim(), out var p)) { if (!quiet) CovSetStatus(L("Locatore della taratura non valido.", "Invalid calibration locator.")); return; }
+            double meas = CNum("cov_cal_dbm", double.NaN), model = _covLast.At(p);
+            if (double.IsNaN(meas) || double.IsNaN(model)) { if (!quiet) CovSetStatus(L("Taratura: livello mancante o punto fuori dal raggio.", "Calibration: level missing or point outside the radius.")); return; }
+            _covLast.CalibDb = meas - model;
+            CovSetStatus(L("Taratura: ", "Calibration: ") + $"{_st.S.Get("cov_cal_loc", "").Trim().ToUpperInvariant()} {meas:0} dBm " + L("contro", "vs") + $" {model:0} dBm " + L("calcolati", "computed") + $" → {_covLast.CalibDb:+0.0;−0.0} dB " + L("su tutta la mappa.", "on the whole map."));
+        }
+        else if (!quiet) CovSetStatus(L("Taratura tolta.", "Calibration removed."));
+        _covMap?.InvalidateVisual();
+        CovShowInfo();
+    }
+
+    void CovShowInfo()
+    {
+        if (_covInfo == null) return;
+        var r = _covLast;
+        if (r == null) { _covInfo.Text = L("Calcola la copertura, poi clicca un punto della mappa.", "Compute the coverage, then click a point on the map."); return; }
+        if (!(_covMap?.Probe is LatLon p)) { _covInfo.Text = L("Clicca un punto della mappa per il livello previsto lì.", "Click a point on the map for its predicted level."); return; }
+        double v = r.At(p), d = Geo.DistKm(r.Tx, p), az = Geo.Azimuth(r.Tx, p);
+        int u = Coverage.SUnit(v, CovS9, CovStep);
+        _covInfo.Text = $"{LocatorX.From(p, 6)} · {d:0} km · az {az:0}°\n" +
+            (double.IsNaN(v) ? L("Fuori dal raggio calcolato.", "Outside the computed radius.")
+             : $"{v:0.0} dBm · " + (u >= 1 ? $"S{u}" : L("sotto S1", "below S1")) + "\n" +
+               $"EIRP {r.EirpDbm:0.0} dBm · " + L("perdita di tratta", "path loss") + $" {r.EirpDbm - (v - r.CalibDb) + CNum("cov_rx_gain", 12) - CNum("cov_rx_cable", 1):0.0} dB" +
+               (Math.Abs(r.CalibDb) > 0.05 ? " · " + L("taratura", "calibration") + $" {r.CalibDb:+0.0;−0.0} dB" : "") +
+               "\n" + L("Per il calcolo completo di questa tratta (S/N per modo, strati, puntamento) usa la linguetta «Propria».", "For the full computation of this path (S/N per mode, layers, heading) use the «Own» tab."));
+    }
+}

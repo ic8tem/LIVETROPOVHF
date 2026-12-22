@@ -4,6 +4,10 @@ Le versioni 0.x sono beta: compilate dall'autore per prova, non pubblicate come 
 Numerazione: la cifra centrale sale con le funzioni nuove, l'ultima con le sole correzioni.
 Fino alla 0.3.0 il programma si chiamava "Previsione Tropo VHF" (TropoVHF).
 
+## 1.8.0 — in preparazione
+- Previsioni: tolta la beta. La linguetta si chiama «Propria» (senza β) e non c'è più il riquadro «SPERIMENTALE».
+- Nuova linguetta «Copertura»: mappa dei livelli di ricezione previsti attorno alla propria stazione, colorati da S1 a S9 (S9 = −93 dBm, passo 3 dB oppure 6 dB IARU), con raggio da 10 a 1000 km. Terreno reale (Copernicus, TINITALY), mare, montagne e condotti della previsione propria con ITU-R P.452-18; taratura con un rapporto vero; clic sulla mappa per il livello di un punto (manuale delle previsioni, § 14 bis).
+
 ## 1.7.5 — 18/12/2026
 - Impostazioni al sicuro: LIVETROPOVHF.ini si salva prima in un file temporaneo forzato sul disco e poi prende il posto del vecchio, che resta come copia di sicurezza LIVETROPOVHF.ini.bak. Se all'avvio il file è rovinato (vuoto, troncato o pieno di zeri per un crash o una mancanza di corrente durante il salvataggio), le impostazioni si riprendono dalla copia di sicurezza.
 
