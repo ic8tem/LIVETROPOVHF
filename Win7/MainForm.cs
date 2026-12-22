@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Windows.Forms;
 using TropoVHF.Core;
 using TropoVHF.Ui;
@@ -484,6 +484,7 @@ public sealed partial class MainForm : Form
         _tabContent["hepburn"] = BuildTropoTab("hepburn");
         _tabContent["f5len"] = BuildTropoTab("f5len");
         _tabContent["fc"] = BuildForecastTab();
+        _tabContent["cov"] = BuildCoverageTab();   // 1.8.0
         _tabContent["graves"] = BuildGravesTab();
         _tabContent["sus"] = BuildSuspectsTab();
         _tabContent["collect"] = BuildCollectTab();
@@ -578,7 +579,7 @@ public sealed partial class MainForm : Form
     static readonly (string id, string[] items)[] Groups =
     {
         ("map", new[] { "map" }),
-        ("prev", new[] { "fc", "hepburn", "f5len" }),
+        ("prev", new[] { "fc", "cov", "hepburn", "f5len" }),
         ("graves", new[] { "graves" }),
         ("data", new[] { "collect:dx", "collect:psk", "collect:rbn", "collect:udp", "collect:calls", "sus" }),
         ("guide", new[] { "doc1", "doc2", "doc3", "doc4", "doc5", "doc6" }),
@@ -606,7 +607,8 @@ public sealed partial class MainForm : Form
     {
         switch (item)
         {
-            case "fc": return Lang.Tr("Propria (β)", "Own (β)");
+            case "fc": return Lang.Tr("Propria", "Own");
+            case "cov": return Lang.Tr("Copertura", "Coverage");
             case "hepburn": return Lang.T("tab.hep");
             case "f5len": return Lang.T("tab.f5");
             case "collect:dx": return "DX cluster";
@@ -699,6 +701,7 @@ public sealed partial class MainForm : Form
             kv.Value.Font = F(9.5f, on);
         }
         if (key == "hepburn" || key == "f5len") FillTropoTab(key);
+        if (key == "cov") CovTimeLabel();
         RefreshSubBar();
         RefreshLogs(true);
     }

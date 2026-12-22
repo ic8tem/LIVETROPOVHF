@@ -1323,3 +1323,101 @@ public sealed class AirColumnView : Control
         Scale(2, "0%", "100%", L("UR", "RH"), cH);
     }
 }
+
+// ------------------------------------------------------------------ copertura (1.8.0)
+// Livelli di ricezione previsti attorno alla propria stazione, colorati per punti S (S9 al livello scelto, passo 3 dB o 6 dB IARU).
+public sealed class CoveragePainter
+{
+    public MapView Map;
+    public Palette Th;
+    public Func<CoverageResult> Result;
+    public Func<double> S9 = () => -93, Step = () => 3;
+    public Func<double> Opacity = () => 0.62;
+
+    /// <summary>Colori da S1 (blu) a S9 (giallo): scala sequenziale, si distinguono anche per chiarezza.</summary>
+    public static readonly Color[] Cols =
+    {
+        Color.Parse("#2b3a8c"), Color.Parse("#2f55a8"), Color.Parse("#2e74b8"), Color.Parse("#2b93bd"), Color.Parse("#3aaeb2"),
+        Color.Parse("#63c49b"), Color.Parse("#9fd47e"), Color.Parse("#d6dd65"), Color.Parse("#f6c445")
+    };
+
+    StreamGeometry[] _geo; string _key;
+
+    public void DrawLayer(DrawingContext ctx)
+    {
+        var r = Result?.Invoke();
+        if (r == null || Map == null) return;
+        double s9 = S9(), st = Step();
+        var key = string.Join("|", r.GetHashCode(), r.CalibDb.ToString("0.0"), s9, st, Map.Proj.Key, Map.Bounds.Width.ToString("0"), Map.Bounds.Height.ToString("0"));
+        if (key != _key || _geo == null)
+        {
+            _key = key;
+            _geo = new StreamGeometry[10];                 // 0–8 = S1–S9, 9 = calcolato ma sotto S1
+            var ctxs = new StreamGeometryContext[10];
+            try
+            {
+                int nAz = r.Az.Length, nR = r.Dist.Length; double da = 360.0 / nAz, half = r.StepKm / 2;
+                for (int i = 0; i < nAz; i++)
+                    for (int j = 0; j < nR; j++)
+                    {
+                        double v = r.Dbm[i, j];
+                        if (double.IsNaN(v)) continue;
+                        int k = Coverage.SUnit(v + r.CalibDb, s9, st);
+                        if (k < 0) continue;
+                        int gi = k == 0 ? 9 : k - 1;
+                        double d0 = Math.Max(0, r.Dist[j] - half), d1 = r.Dist[j] + half, a0 = r.Az[i] - da / 2, a1 = r.Az[i] + da / 2;
+                        if (!Map.Screen(Geo.Destination(r.Tx, a0, d0), out var p0) || !Map.Screen(Geo.Destination(r.Tx, a0, d1), out var p1) ||
+                            !Map.Screen(Geo.Destination(r.Tx, a1, d1), out var p2) || !Map.Screen(Geo.Destination(r.Tx, a1, d0), out var p3)) continue;
+                        if (_geo[gi] == null) { _geo[gi] = new StreamGeometry(); ctxs[gi] = _geo[gi].Open(); }
+                        var c = ctxs[gi];
+                        c.BeginFigure(p0, true); c.LineTo(p1); c.LineTo(p2); c.LineTo(p3); c.EndFigure(true);
+                    }
+            }
+            finally { foreach (var c in ctxs) c?.Dispose(); }
+        }
+        byte al = (byte)Math.Clamp(Opacity() * 255, 0, 255);
+        // sotto S1: velo grigio leggero, per vedere fin dove arriva il calcolo
+        if (_geo[9] != null) ctx.DrawGeometry(new SolidColorBrush(Color.FromArgb((byte)(al / 4), 90, 100, 110)), null, _geo[9]);
+        for (int k = 0; k < 9; k++)
+            if (_geo[k] != null)
+            {
+                var c = Cols[k];
+                ctx.DrawGeometry(new SolidColorBrush(Color.FromArgb(al, c.R, c.G, c.B)), null, _geo[k]);
+            }
+    }
+
+    static FormattedText T(string s, double size, Color c, bool bold = false) =>
+        new(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, bold ? new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Bold) : Typeface.Default, size, new SolidColorBrush(c));
+
+    /// <summary>Legenda in basso sulla mappa e valore del punto scelto vicino al mirino.</summary>
+    public void DrawOverlay(DrawingContext ctx)
+    {
+        if (Map == null) return;
+        double W = Map.Bounds.Width, H = Map.Bounds.Height, s9 = S9(), st = Step();
+        var r = Result?.Invoke();
+        // legenda: sotto S1, S1 … S9
+        double lw = Math.Min(W - 24, 640), x0 = 12, y0 = H - 50, cw = lw / 10;
+        ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(225, 8, 17, 26)), null, new Rect(x0 - 6, y0 - 22, lw + 12, 64), 8, 8);
+        ctx.DrawText(T(Ui.Lang.Tr("Livello all'ingresso del ricevitore del corrispondente", "Level at the other station's receiver input") +
+                       $" · S9 = {s9:0} dBm · {st:0} dB/S", 10.5, Colors.White), new Point(x0, y0 - 18));
+        ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(70, 90, 100, 110)), new Pen(new SolidColorBrush(Color.FromRgb(74, 98, 114)), 1, new DashStyle(new double[] { 3, 2 }, 0)), new Rect(x0 + 1, y0 + 1, cw - 4, 12));
+        ctx.DrawText(T(Ui.Lang.Tr("sotto S1", "below S1"), 9.5, Color.FromRgb(159, 179, 192)), new Point(x0 + 2, y0 + 17));
+        for (int k = 1; k <= 9; k++)
+        {
+            double x = x0 + k * cw;
+            ctx.DrawRectangle(new SolidColorBrush(Cols[k - 1]), null, new Rect(x, y0, cw - 3, 14), 2, 2);
+            ctx.DrawText(T($"S{k} {(k == 9 ? "≥" : "")}{s9 - (9 - k) * st:0}", 9.5, Colors.White, k == 9), new Point(x + 1, y0 + 17));
+        }
+        if (r == null) return;
+        if (Map.Probe is LatLon p && Map.Screen(p, out var ps))
+        {
+            double v = r.At(p);
+            string s = double.IsNaN(v) ? Ui.Lang.Tr("fuori dal raggio", "outside the radius")
+                : $"{v:0} dBm · {(Coverage.SUnit(v, s9, st) is int u && u >= 1 ? "S" + u : Ui.Lang.Tr("sotto S1", "below S1"))} · {Geo.DistKm(r.Tx, p):0} km";
+            var ft = T(s, 12, Colors.White, true);
+            var bx = new Rect(ps.X + 14, ps.Y - 26, ft.Width + 12, ft.Height + 6);
+            ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(230, 8, 17, 26)), null, bx, 5, 5);
+            ctx.DrawText(ft, new Point(bx.X + 6, bx.Y + 3));
+        }
+    }
+}

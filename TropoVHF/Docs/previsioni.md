@@ -585,6 +585,17 @@ La previsione va confrontata con i collegamenti reali. Il registro dei calcoli c
 
 I programmi di prova usati per la P.452 e l'ITM sono nella cartella tools del codice sorgente; i casi di prova ITU vanno scaricati a parte, perché il programma non ridistribuisce dati dell'ITU.
 
+## 14 bis. Copertura: livelli S attorno alla stazione (dalla 1.8.0)
+
+La linguetta «Copertura», accanto a «Propria», colora la mappa con il livello previsto all'ingresso del ricevitore del corrispondente, punto per punto attorno alla tua stazione.
+
+- **Dati della stazione**: altezza dell'antenna dal suolo, potenza, guadagno dell'antenna in dBi e perdita del cavo (i valori di partenza vengono dalla linguetta «Propria»). Il corrispondente ha altezza, guadagno e cavo uguali in ogni punto.
+- **Scala**: S9 al livello scelto (di serie −93 dBm) e un punto S ogni 3 dB, quindi S1 = −117 dBm; oppure 6 dB per punto S come raccomanda la IARU Regione 1 per le VHF (S1 = −141 dBm). Sotto S1 la mappa resta trasparente.
+- **Raggio**: da 10 a 1000 km. Il primo calcolo su un raggio grande scarica molti riquadri del terreno e può durare qualche minuto; poi restano salvati.
+- **Calcolo**: 180 direzioni (una ogni 2°). Per ogni direzione si legge il profilo del terreno (Copernicus 30 m, TINITALY 10 m entro 60 km dalla stazione in Italia, § 2) e, ad anelli regolari, si applica ITU-R P.452-18 completa (§ 11): diffrazione sul profilo reale (montagne e colline), troposcatter, condotti e strati sopraelevati, frazione di mare e distanza dalla costa. ΔN e N0 vengono dalla previsione propria lungo la direzione, all'ora scelta nella linguetta «Propria», con la stessa percentuale di tempo usata come calibrazione nel calcolo della tratta (20%). Con la casella spenta si usano ΔN 45 N/km e N0 325: la copertura in condizioni normali.
+- **Taratura**: con un collegamento reale (locatore del corrispondente e livello che ha letto) tutta la mappa si sposta della differenza fra il livello letto e quello calcolato in quel punto.
+- **Clic sulla mappa**: dà livello, punto S, distanza, azimut e perdita di tratta nel punto. Per S/N per modo, strati lungo la tratta e puntamento resta il calcolo completo della linguetta «Propria» (§ 7–12), che usa anche le correzioni locali e l'equazione parabolica: i due valori possono differire di qualche dB.
+
 ## Fonti
 
 1. NOAA/NCEP, Global Forecast System (GFS), modello globale a 0,25°, quattro corse al giorno.

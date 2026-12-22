@@ -71,12 +71,6 @@ public sealed partial class MainWindow
         var col = new StackPanel { Spacing = 8, Margin = new Thickness(14) };
 
         col.Children.Add(new TextBlock { Text = L("Previsione propria", "Own forecast"), FontSize = (18) * UiScale.F, FontWeight = FontWeight.Bold, Foreground = B(_th.Accent) });
-        var exp = TB(L("SPERIMENTALE: i calcoli sono in fase di verifica. Usare i risultati per confrontare situazioni, non come garanzia di un collegamento. " +
-                       "Il manuale delle previsioni spiega ogni dato; i rapporti dei collegamenti reali servono a validare il modello.",
-                       "EXPERIMENTAL: the calculations are being validated. Use the results to compare situations, not as a guarantee of a contact. " +
-                       "The forecast manual explains every value; reports of real contacts help validate the model."), 12, _th.Bad, true);
-        exp.TextWrapping = TextWrapping.Wrap;
-        col.Children.Add(new Border { BorderBrush = B(_th.Bad), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 6), Child = exp });
         if (!P453.Available)
         {
             var p4 = TB(L("Calcolo B dei condotti spento: mancano i file ITU-R P.453 (mappe dei condotti) in {0}. Vedi il manuale delle previsioni, § 6.",

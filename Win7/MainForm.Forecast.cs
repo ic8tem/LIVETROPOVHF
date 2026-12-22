@@ -69,9 +69,6 @@ public sealed partial class MainForm
         var col = Stack(new Padding(12, 10, 12, 10));
 
         Add(col, Lbl(L("Previsione propria", "Own forecast"), 14f, _th.Accent, true));
-        var exp = WrapLbl(L("SPERIMENTALE: i calcoli sono in fase di verifica. Usare i risultati per confrontare situazioni, non come garanzia di un collegamento. Il manuale delle previsioni spiega ogni dato.",
-                            "EXPERIMENTAL: the calculations are being validated. Use the results to compare situations, not as a guarantee of a contact. The forecast manual explains every value."), 9f, _th.Bad, true);
-        Add(col, exp);
         if (!P453.Available)
         {
             var p4 = WrapLbl(L("Calcolo B dei condotti spento: mancano i file ITU-R P.453 in {0} (manuale delle previsioni, § 6).",

@@ -1,6 +1,6 @@
-# Previsioni (sperimentale)
+﻿# Previsioni
 
-Dalla 1.2.0 la linguetta Previsioni calcola da sé la propagazione troposferica, oltre alle mappe Hepburn e F5LEN. È sperimentale: i calcoli sono in fase di verifica e servono a confrontare situazioni, non garantiscono un collegamento.
+Dalla 1.2.0 la linguetta Previsioni calcola da sé la propagazione troposferica, oltre alle mappe Hepburn e F5LEN. Dalla 1.8.0 non è più sperimentale. Resta una stima: serve a confrontare situazioni e non garantisce un collegamento.
 
 ## Cosa fa
 - Mappa del guadagno stimato rispetto all'atmosfera normale, dai profili verticali del modello GFS (Open-Meteo), per 144, 432 e 1296 MHz, fino a 72 ore avanti.
