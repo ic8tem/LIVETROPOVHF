@@ -168,6 +168,7 @@ public sealed partial class MainForm
                 });
                 CovSetStatus(L("Copertura calcolata", "Coverage computed") + $": {r.RadiusKm:0} km, {r.Az.Length} " + L("direzioni", "bearings") + $", EIRP {r.EirpDbm:0.0} dBm, " +
                              L("in ", "in ") + CalcLog.Dur(r.Seconds * 1000) + (r.DemMissing > 0 ? L($" · {r.DemMissing} riquadri del terreno non scaricati (trattati come mare)", $" · {r.DemMissing} terrain tiles not downloaded (treated as sea)") : "") +
+                             (a.UseForecast && r.ForecastPoints == 0 ? L(" · la previsione propria non copre la zona: rifrazione e condotti a valori medi (ΔN 45, N0 325)", " · the own forecast does not cover the area: refraction and ducts at average values (ΔN 45, N0 325)") : "") +
                              L(". Clic sulla mappa per il livello di un punto.", ". Click the map for a point's level."));
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { CovSetStatus(L("Interrotto.", "Stopped.")); }

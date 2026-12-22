@@ -37,6 +37,7 @@ public sealed class CoverageResult
     public bool[,] Sea;
     public double CalibDb;              // spostamento della taratura (dB)
     public int DemMissing;
+    public int ForecastPoints;          // punti della previsione propria usati (0 = valori medi)
     public double Seconds;
 
     /// <summary>Livello nel punto p (interpolato fra le direzioni e gli anelli vicini), NaN fuori dal raggio.</summary>
@@ -105,6 +106,7 @@ public static class Coverage
                     var pr = own.At(pts[Math.Min(nPts - 1, (int)Math.Round(d / ds))].Lat, pts[Math.Min(nPts - 1, (int)Math.Round(d / ds))].Lon, a.Utc);
                     if (pr != null && !double.IsNaN(pr.DN1km)) dnAt.Add((d, -pr.DN1km, pr.Ns));
                 }
+            res.ForecastPoints += dnAt.Count;
             var dctAll = new double[nPts];      // distanza dalla costa: primo tratto di terra dal TX
             double dct = 0; bool seen = false;
             for (int k = 0; k < nPts; k++) { if (!seen && sea[k]) seen = true; if (!seen) dct = dist[k]; dctAll[k] = dct; }
@@ -144,7 +146,7 @@ public static class Coverage
         }
         res.DemMissing = srtm.Missing - missing0;
         res.Seconds = sw.Elapsed.TotalSeconds;
-        CalcLog.W($"TEMPI copertura: {CalcLog.Dur(sw.Elapsed.TotalMilliseconds)}; riquadri DEM mancanti {res.DemMissing}");
+        CalcLog.W($"TEMPI copertura: {CalcLog.Dur(sw.Elapsed.TotalMilliseconds)}; riquadri DEM mancanti {res.DemMissing}; punti della previsione usati {res.ForecastPoints}");
         return res;
     }
 
