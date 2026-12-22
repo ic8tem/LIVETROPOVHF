@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -134,6 +134,13 @@ public sealed partial class MainWindow
         Grid.SetColumn(_covMap, 1);
         g.Children.Add(_covMap);
         CovTimeLabel();
+        // Claude: prova automatica, solo con LIVETROPOVHF_COV_AUTO=1 (workflow delle schermate su Linux)
+        if (Environment.GetEnvironmentVariable("LIVETROPOVHF_COV_AUTO") == "1")
+        {
+            var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
+            t.Tick += (_, _) => { t.Stop(); if (LocatorX.TryParse("JM49NF", out var pp)) _covMap.Probe = pp; CovCompute(); };
+            t.Start();
+        }
         return g;
     }
 
@@ -168,6 +175,9 @@ public sealed partial class MainWindow
                 Dispatcher.UIThread.Post(() =>
                 {
                     _covLast = r;
+                    // la mappa si allarga sul cerchio calcolato
+                    double dLa = r.RadiusKm / 111.0, dLo = r.RadiusKm / (111.0 * Math.Max(0.2, Math.Cos(r.Tx.Lat * Math.PI / 180)));
+                    _covMap?.ShowBox(r.Tx.Lat - dLa, r.Tx.Lat + dLa, r.Tx.Lon - dLo, r.Tx.Lon + dLo);
                     CovCalibrate(LocatorX.TryParse(_st.S.Get("cov_cal_loc", ""), out _) && _st.S.Get("cov_cal_dbm", "") != "", quiet: true);
                     _covMap?.InvalidateVisual();
                     CovShowInfo();

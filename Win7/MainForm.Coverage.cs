@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
 using TropoVHF.Core;
@@ -155,6 +155,9 @@ public sealed partial class MainForm
                 Ui(() =>
                 {
                     _covLast = r;
+                    // la mappa si allarga sul cerchio calcolato
+                    double dLa = r.RadiusKm / 111.0, dLo = r.RadiusKm / (111.0 * Math.Max(0.2, Math.Cos(r.Tx.Lat * Math.PI / 180)));
+                    _covMap?.ShowBox(r.Tx.Lat - dLa, r.Tx.Lat + dLa, r.Tx.Lon - dLo, r.Tx.Lon + dLo);
                     CovCalibrate(LocatorX.TryParse(_st.S.Get("cov_cal_loc", ""), out _) && _st.S.Get("cov_cal_dbm", "") != "", true);
                     _covMap?.InvalidateVisual();
                     CovShowInfo();
