@@ -179,6 +179,7 @@ public sealed partial class MainWindow
         {
             try
             {
+                await CovEnsureForecast(a, ct);
                 var r = await Coverage.Compute(a, _srtm, _own, CovSetStatus, ct);
                 Dispatcher.UIThread.Post(() =>
                 {
@@ -248,5 +249,21 @@ public sealed partial class MainWindow
             }
             catch (Exception ex) { CalcLog.W("copertura, scomposizione del punto: " + ex.Message); }
         });
+    }
+
+    /// <summary>La previsione propria deve coprire il cerchio della copertura: se non lo copre si scarica su quel riquadro
+    /// (la stessa previsione della linguetta «Propria», che poi mostra la zona nuova).</summary>
+    async Task CovEnsureForecast(CoverageInput a, CancellationToken ct)
+    {
+        if (!a.UseForecast || _own.Hist != null) return;
+        double dLa = a.RadiusKm / 111.0, dLo = a.RadiusKm / (111.0 * Math.Max(0.2, Math.Cos(a.Tx.Lat * Math.PI / 180)));
+        double la1 = a.Tx.Lat - dLa, la2 = a.Tx.Lat + dLa, lo1 = a.Tx.Lon - dLo, lo2 = a.Tx.Lon + dLo;
+        for (int i = 0; i < 90 && _own.Busy; i++) { CovSetStatus(L("Aspetto lo scaricamento della previsione in corso…", "Waiting for the forecast download in progress…")); await Task.Delay(2000, ct); }
+        bool covers = _own.HasData && _own.LatMin <= la1 + 0.5 && _own.LatMax >= la2 - 0.5 && _own.LonMin <= lo1 + 0.5 && _own.LonMax >= lo2 - 0.5;
+        if (covers) return;
+        CalcLog.Section("Aggiornamento della previsione propria per la copertura");
+        CalcLog.W($"riquadro {la1:0.##}–{la2:0.##} N, {lo1:0.##}–{lo2:0.##} E");
+        CovSetStatus(L("Scarico la previsione sul cerchio della copertura…", "Downloading the forecast over the coverage circle…"));
+        await _own.UpdateAsync(FcHttp, la1, la2, lo1, lo2, () => { CovSetStatus(_own.Status); Dispatcher.UIThread.Post(() => _fcMap?.InvalidateVisual()); }, ct);
     }
 }
