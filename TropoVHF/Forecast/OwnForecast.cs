@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.Json;
 using TropoVHF.Core;
 
@@ -1072,8 +1072,13 @@ public sealed class OwnForecast
             MarkHighPressure(grid, rows, cols);
             if (hist == null && Refractivity.UseSeaAir)
             {
-                try { await SstMemory(http, grid, rows, cols, latMin, lonMin, step, ct); tm.Lap("memoria della temperatura del mare"); }
-                catch (OperationCanceledException) { throw; }
+                // (miglioria di Claude) la memoria del mare è facoltativa: ha un suo limite di 60 s e, se Open-Meteo non risponde,
+                // si va avanti senza; prima un'attesa di 10 minuti qui buttava via l'intera previsione già scaricata.
+                using var sstCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                sstCts.CancelAfter(TimeSpan.FromSeconds(60));
+                try { await SstMemory(http, grid, rows, cols, latMin, lonMin, step, sstCts.Token); tm.Lap("memoria della temperatura del mare"); }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                catch (OperationCanceledException) { CalcLog.W("memoria della temperatura del mare: Open-Meteo non risponde entro 60 s, previsione senza"); }
                 catch { }
             }
             UsedSource = src; UsedDetail = detail;
