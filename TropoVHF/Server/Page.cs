@@ -71,7 +71,7 @@ function tSel(){ return hours.length ? hours[+$('hour').value] : new Date().toIS
 async function j(u){ const r = await fetch(u); return r.json(); }
 async function status(){
   st = await j('api/status');
-  $('run').textContent = `GFS run ${st.run ? st.run.replace('T',' ').slice(0,16) : '—'} UTC · ${st.status} · v${st.version}`;
+  $('run').textContent = (st.replay ? `replay of ${st.replay} (archived forecasts, ${st.source})` : `GFS run ${st.run && !st.run.startsWith('0001') ? st.run.replace('T',' ').slice(0,16) + ' UTC' : '—'} · ${st.source}`) + ` · ${st.status} · v${st.version}`;
   if (!$('freq').options.length) { st.freqs.forEach(f => $('freq').add(new Option(f >= 1000 ? (f/1000).toFixed(1)+' GHz' : f+' MHz', f))); }
   const qt = new URLSearchParams(location.search).get('t');
   const prev = (!hours.length && qt) ? qt : tSel(); hours = st.hours || [];
@@ -91,14 +91,17 @@ async function draw(){
     }
   }
   if ($('lSonde').checked) {
-    for (const s of await j(`api/soundings?t=${encodeURIComponent(t)}`)) {
+    const ss = await j(`api/soundings?t=${encodeURIComponent(t)}`);
+    for (const s of (Array.isArray(ss) ? ss : [])) {
+      if (s.lat == null || s.lon == null) continue;
       const c = !s.duct ? '#8a99a6' : (s.dm >= 10 ? '#ff4d6d' : '#ffd166');
       L.circleMarker([s.lat, s.lon], { radius: s.duct ? 6 : 4, color:'#000', weight:1, fillColor:c, fillOpacity:0.95 })
         .bindPopup(`<b>${s.name}</b> (${s.src})<br>${s.utc.replace('T',' ').slice(0,16)} UTC<br>` + (s.duct ? `duct ${s.b}–${s.tp} m a.s.l., ΔM ${s.dm}` : 'no duct in 0–3 km')).addTo(gSonde);
     }
   }
   if ($('lPaths').checked) {
-    for (const p of await j(`api/paths?t=${encodeURIComponent(t)}&f=${f}`))
+    const pp = await j(`api/paths?t=${encodeURIComponent(t)}&f=${f}`);
+    for (const p of (Array.isArray(pp) ? pp : []))
       L.polyline([[p.la1,p.lo1],[p.la2,p.lo2]], { color: p.km > 900 ? '#ff4d6d' : '#4fb3ff', weight: 1, opacity: 0.55 })
         .bindTooltip(`${p.a} – ${p.b} · ${p.km} km · ${p.utc.slice(11,16)}`).addTo(gPaths);
   }
