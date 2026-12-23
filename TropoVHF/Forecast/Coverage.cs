@@ -31,7 +31,7 @@ public sealed class CoverageInput
     public bool FullDucts = true;
     /// <summary>Solo per le prove: calcolo completo anche nelle direzioni senza condotti né strati.</summary>
     public bool ForceFull;
-    public int FullBudget = 600;        // calcoli completi al massimo
+    public int FullBudget = 2500;       // calcoli completi al massimo (circa 0,2 s l'uno su un PC normale)
     public double KFactor = 4.0 / 3.0;  // raggio terrestre equivalente per l'angolo d'orizzonte
 }
 
@@ -270,7 +270,8 @@ public static class Coverage
     /// <summary>
     /// 1.8.1 — Correzione dei condotti: nelle direzioni dove la previsione vede condotti o strati, il calcolo completo da punto a punto
     /// della linguetta «Propria» (LinkCalc, senza l'equazione parabolica) si fa in punti di controllo ogni «step» km; la differenza
-    /// fra la sua perdita e quella leggera (P.452 con ΔN e N0) si interpola sugli anelli in mezzo (0 al trasmettitore).
+    /// fra la sua perdita prevista e la sua base senza strati (cioè l'effetto di condotti e strati) si aggiunge alla perdita leggera
+    /// (P.452 con ΔN e N0), interpolata sugli anelli in mezzo (0 al trasmettitore).
     /// </summary>
     static async Task<(int dirs, int calcs, double step, double maxGain)> FullCorrect(CoverageInput a, Srtm srtm, OwnForecast own,
         SortedDictionary<double, DirOut> dirs, double[] distR, double eirp, double rxGain, Action<string> progress, CancellationToken ct)
@@ -300,6 +301,7 @@ public static class Coverage
             ct.ThrowIfCancellationRequested();
             var o = dirs[az];
             var c = new double[ctrlJ.Count];
+            var mech = new string[ctrlJ.Count];
             var tasks = ctrlJ.Select((j, k) => Task.Run(async () =>
             {
                 await sem.WaitAsync(ct);
@@ -315,8 +317,11 @@ public static class Coverage
                     var prof = pp.Select(q => own.At(q.Lat, q.Lon, a.Utc)).ToList();
                     var opt = new LinkCalc.Options { FreqMHz = a.FreqMHz, Utc = a.Utc, PersistFrac = pp.Average(q => own.PersistAt(q.Lat, q.Lon, a.Utc, a.FreqMHz)) };
                     var lr = await LinkCalc.Compute(tx, rx, opt, srtm, prof, ct, sub: true, keepNear: true);
-                    double light = eirp + rxGain - o.Dbm[j];
-                    c[k] = double.IsNaN(lr.LpredDb) || double.IsInfinity(lr.LpredDb) ? double.NaN : lr.LpredDb - light;
+                    // solo l'effetto di condotti e strati: perdita prevista meno la base senza strati dello stesso calcolo
+                    // (le basi dei due motori sono diverse: confrontarle direttamente darebbe differenze che non c'entrano con i condotti)
+                    double dl = lr.LpredDb - lr.LbaseDb;
+                    c[k] = double.IsNaN(dl) || double.IsInfinity(dl) ? double.NaN : Math.Max(-80, Math.Min(10, dl));
+                    mech[k] = lr.Mechanism;
                 }
                 catch (OperationCanceledException) { throw; }
                 catch { c[k] = double.NaN; }
@@ -324,6 +329,8 @@ public static class Coverage
             }, ct)).ToList();
             await Task.WhenAll(tasks);
             corr[az] = c;
+            if (c.Any(x => !double.IsNaN(x) && Math.Abs(x) >= 1))
+                CalcLog.W($"  {az:0}°: " + string.Join(", ", ctrlJ.Select((j, k) => $"{distR[j]:0} km {(double.IsNaN(c[k]) ? "—" : c[k].ToString("+0.0;−0.0"))} dB ({mech[k]})")));
             progress?.Invoke(Ui.Lang.Tr("Copertura: condotti e strati, calcolo completo", "Coverage: ducts and layers, full computation") + $" {done}/{total} ({az:0}°)…");
         }
         // direzioni con condotto saltate per il limite: correzione della direzione calcolata più vicina

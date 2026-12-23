@@ -33,7 +33,7 @@ jobs:
           shot() { import -window root "shots/$1.png" || xwd -root -silent | convert xwd:- "shots/$1.png"; }
           d="$RUNNER_TEMP/p"; rm -rf "$d"; cp -R publish/linux-x64 "$d"
           printf 'call=IC8TEM\nloc=JN70CN83CL\nupdates=0\nwin_max=1\nfc_auto=1\ncov_r=500\ncov_tx_agl=10\ncov_tx_w=100\ncov_tx_gain=13.7\ncov_tx_cable=1.5\ncov_rx_agl=10\ncov_rx_gain=12\ncov_rx_cable=1\n' > "$d/LIVETROPOVHF.ini"
-          LIVETROPOVHF_TAB=cov LIVETROPOVHF_COV_AUTO=1 LIVETROPOVHF_COV_FULL=1 "$d/LIVETROPOVHF" > shots/cov.log 2>&1 & pid=$!
+          LIVETROPOVHF_TAB=cov LIVETROPOVHF_COV_AUTO=1 "$d/LIVETROPOVHF" > shots/cov.log 2>&1 & pid=$!
           for m in 1 2 3 4 5 6 7 8 9 10 12 14 16 18 20 24 28 32 36 40; do
             while [ $(( $(date +%s) - ${t0:=$(date +%s)} )) -lt $(( m * 60 )) ]; do sleep 5; done
             shot "cov-$(printf %02d $m)min"
