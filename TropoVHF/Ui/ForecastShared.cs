@@ -1360,7 +1360,7 @@ public sealed class CoveragePainter
             var ctxs = new StreamGeometryContext[10];
             try
             {
-                int nAz = r.Az.Length, nR = r.Dist.Length; double da = 360.0 / nAz, half = r.StepKm / 2;
+                int nAz = r.Az.Length, nR = r.Dist.Length; double half = r.StepKm / 2;   // 1.8.1: spicchi anche di larghezza diversa (AzLo/AzHi)
                 for (int i = 0; i < nAz; i++)
                     for (int j = 0; j < nR; j++)
                     {
@@ -1370,7 +1370,7 @@ public sealed class CoveragePainter
                         int k = Coverage.SUnit(v + r.CalibDb, s9, st);
                         if (k < 0) continue;
                         int gi = k == 0 ? 9 : k - 1;
-                        double d0 = Math.Max(0, r.Dist[j] - half), d1 = r.Dist[j] + half, a0 = r.Az[i] - da / 2, a1 = r.Az[i] + da / 2;
+                        double d0 = Math.Max(0, r.Dist[j] - half), d1 = r.Dist[j] + half, a0 = r.AzLo[i], a1 = r.AzHi[i];
                         if (!Map.Screen(Geo.Destination(r.Tx, a0, d0), out var p0) || !Map.Screen(Geo.Destination(r.Tx, a0, d1), out var p1) ||
                             !Map.Screen(Geo.Destination(r.Tx, a1, d1), out var p2) || !Map.Screen(Geo.Destination(r.Tx, a1, d0), out var p3)) continue;
                         if (_geo[gi] == null) { _geo[gi] = new StreamGeometry(); ctxs[gi] = _geo[gi].Open(); }

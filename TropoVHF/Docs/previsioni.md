@@ -596,6 +596,14 @@ La linguetta «Copertura», accanto a «Propria», colora la mappa con il livell
 - **Taratura**: con un collegamento reale (locatore del corrispondente e livello che ha letto) tutta la mappa si sposta della differenza fra il livello letto e quello calcolato in quel punto.
 - **Clic sulla mappa**: dà livello, punto S, distanza, azimut e perdita di tratta nel punto. Per S/N per modo, strati lungo la tratta e puntamento resta il calcolo completo della linguetta «Propria» (§ 7–12), che usa anche le correzioni locali e l'equazione parabolica: i due valori possono differire di qualche dB.
 
+### Spicchi delle direzioni (dalla 1.8.1)
+
+La mappa si calcola lungo direzioni che partono dalla stazione. Con «Auto» si parte da una direzione ogni 5°; poi, per ogni coppia di direzioni vicine, si confrontano i livelli sugli anelli (sotto −150 dBm le differenze non contano): se l'80° percentile delle differenze arriva a 9 dB, oppure l'orizzonte cambia di 2° o più, fra le due si aggiungono direzioni ogni 1°; se arriva a 4 dB, oppure l'orizzonte cambia di 0,7°, si aggiungono ogni 2°. Così il mare aperto resta a 5° e le ombre delle montagne, le coste e i bordi dei condotti si vedono a 1°. Si possono anche scegliere spicchi fissi di 5°, 2° o 1° (1° richiede circa il doppio del tempo di 2°).
+
+### Condotti e strati della previsione (dalla 1.8.1)
+
+Il calcolo di base della mappa è la P.452-18 al 20% del tempo con ΔN e N0 della previsione; il suo termine «condotti e strati» è statistico (latitudine e distanza dalla costa) e non legge la previsione. Per questo, nelle direzioni in cui la previsione propria vede un condotto o uno strato con guadagno di almeno 3 dB, il programma fa in alcuni punti di controllo (ogni R/10 km, almeno 25 km) lo stesso calcolo da punto a punto della linguetta «Propria»: strati lungo la tratta, intrappolamento per la banda scelta, antenne dentro o fuori dal condotto, P.452 con il condotto. Non usa l'equazione parabolica, troppo lenta per centinaia di tratte. La differenza fra le due perdite si interpola sugli anelli fra i punti di controllo (0 alla stazione). I calcoli completi sono al massimo 600: oltre, i punti di controllo si diradano e, se non basta, si calcola una direzione su due e le altre prendono la correzione della più vicina.
+
 ### Zone in cui l'antenna non si gira mai (dalla 1.8.1)
 
 Si possono indicare fino a 3 settori di azimut, scritti «da-a» in gradi in senso orario (per esempio 20-60, oppure 350-15 a cavallo del nord), in cui l'antenna non viene mai puntata: orizzonte chiuso da una montagna o da palazzi vicini, oppure direzioni che il rotore non raggiunge. In quei settori la mappa non mostra copertura (spicchio grigio tratteggiato) e il clic su un punto lo dice.

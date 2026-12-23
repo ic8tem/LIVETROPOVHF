@@ -45,6 +45,18 @@ public sealed partial class MainWindow
         }
     }
 
+    /// <summary>1.8.1: larghezza degli spicchi (impostazione cov_az): 0 = automatica, oppure 5, 2, 1 gradi.</summary>
+    int CovAzStep { get { int v = _st.S.GetInt("cov_az", 0); return v is 1 or 2 or 5 ? v : 0; } }
+
+    string CovSlicesText(CoverageResult r)
+    {
+        if (r.N5 > 0 && (r.N2 > 0 || r.N1 > 0)) return L($" (spicchi automatici: {r.N5} a 5°, {r.N2} a 2°, {r.N1} a 1°)", $" (automatic slices: {r.N5} at 5°, {r.N2} at 2°, {r.N1} at 1°)");
+        if (r.N5 > 0) return L(" (spicchi di 5°)", " (5° slices)");
+        if (r.N2 > 0) return L(" (spicchi di 2°)", " (2° slices)");
+        if (r.N1 > 0) return L(" (spicchi di 1°)", " (1° slices)");
+        return "";
+    }
+
     Control BuildCoverageTab()
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("380,*") };
@@ -107,10 +119,26 @@ public sealed partial class MainWindow
         var sl = new Slider { Minimum = 10, Maximum = 1000, Value = r0, Width = 200, TickFrequency = 10, IsSnapToTickEnabled = true };
         sl.PropertyChanged += (_, e) => { if (e.Property == Slider.ValueProperty) { int v = (int)sl.Value; _covRadiusLbl.Text = $"{v} km"; _st.S.SetInt("cov_r", v); _st.Dirty = true; } };
         sc.Children.Add(Row(L("Raggio della mappa (10–1000 km)", "Map radius (10–1000 km)"), sl, _covRadiusLbl));
+        // 1.8.1: larghezza degli spicchi
+        var azSeg = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        var azBtns = new List<(ToggleButton b, int v)>();
+        foreach (var (lab, v) in new[] { (L("Auto", "Auto"), 0), ("5°", 5), ("2°", 2), ("1°", 1) })
+        {
+            var tb = new ToggleButton { Content = lab, IsChecked = CovAzStep == v, FontSize = (12) * UiScale.F, MinWidth = 44 };
+            int vv = v;
+            tb.Click += (_, _) => { _st.S.SetInt("cov_az", vv); _st.Dirty = true; foreach (var (b2, v2) in azBtns) b2.IsChecked = v2 == vv; };
+            ToolTip.SetTip(tb, L("Automatici: prima una direzione ogni 5°, poi il programma infittisce a 2° o a 1° solo dove due direzioni vicine danno livelli molto diversi (ombre delle montagne, coste, bordi dei condotti) o un orizzonte diverso. 1° fisso è il più preciso ma richiede il doppio del tempo dei 2°.", "Automatic: first one bearing every 5°, then the program refines to 2° or 1° only where two neighbouring bearings give very different levels (mountain shadows, coasts, duct edges) or a different horizon. Fixed 1° is the most precise but takes twice as long as 2°."));
+            azBtns.Add((tb, v)); azSeg.Children.Add(tb);
+        }
+        sc.Children.Add(Row(L("Spicchi delle direzioni", "Bearing slices"), azSeg));
         var useFc = new CheckBox { Content = L("Condotti e rifrazione dalla previsione propria", "Ducts and refraction from the own forecast"), IsChecked = _st.S.GetBool("cov_fc", true), FontSize = (12) * UiScale.F };
         useFc.IsCheckedChanged += (_, _) => { _st.S.SetBool("cov_fc", useFc.IsChecked == true); _st.Dirty = true; };
         ToolTip.SetTip(useFc, L("Spento: ΔN 45 N/km e N0 325 (valori medi), cioè la copertura in condizioni normali.", "Off: ΔN 45 N/km and N0 325 (average values), i.e. coverage in normal conditions."));
         sc.Children.Add(useFc);
+        var useFull = new CheckBox { Content = L("Condotti e strati come nella «Propria» (più lento)", "Ducts and layers as in «Own» (slower)"), IsChecked = _st.S.GetBool("cov_full", true), FontSize = (12) * UiScale.F };
+        useFull.IsCheckedChanged += (_, _) => { _st.S.SetBool("cov_full", useFull.IsChecked == true); _st.Dirty = true; };
+        ToolTip.SetTip(useFull, L("Dove la previsione vede condotti o strati lungo una direzione, il livello si corregge con lo stesso calcolo da punto a punto della linguetta «Propria» (strati lungo la tratta, intrappolamento per la banda, antenne dentro o fuori dal condotto), fatto in punti di controllo e interpolato fra loro. Più lento; spento resta solo la P.452 con ΔN e N0.", "Where the forecast sees ducts or layers along a bearing, the level is corrected with the same point-to-point computation as the «Own» tab (layers along the path, trapping for the band, antennas inside or outside the duct), done at control points and interpolated between them. Slower; off leaves only P.452 with ΔN and N0."));
+        sc.Children.Add(useFull);
         _covTime = TB("", 12, _th.Sub);
         sc.Children.Add(_covTime);
         col.Children.Add(Card(sc, new Thickness(0)));
@@ -204,7 +232,9 @@ public sealed partial class MainWindow
         {
             Tx = q, TxAglM = CNum("cov_tx_agl", 10), PowerW = CNum("cov_tx_w", 100), TxGainDbi = CNum("cov_tx_gain", 13), TxCableDb = CNum("cov_tx_cable", 1),
             RxAglM = CNum("cov_rx_agl", 10), RxGainDbi = CNum("cov_rx_gain", 12), RxCableDb = CNum("cov_rx_cable", 1),
-            FreqMHz = FcFreq, RadiusKm = Math.Clamp(_st.S.GetInt("cov_r", 500), 10, 1000), Utc = FcTime, UseForecast = _st.S.GetBool("cov_fc", true)
+            FreqMHz = FcFreq, RadiusKm = Math.Clamp(_st.S.GetInt("cov_r", 500), 10, 1000), Utc = FcTime, UseForecast = _st.S.GetBool("cov_fc", true),
+            AzStepDeg = CovAzStep, FullDucts = _st.S.GetBool("cov_full", true),
+            ForceFull = Environment.GetEnvironmentVariable("LIVETROPOVHF_COV_FULL") == "1"   // Claude: solo per le prove su Linux
         };
         _srtm ??= new Srtm(FcHttp);
         _covInput = a;
@@ -228,9 +258,12 @@ public sealed partial class MainWindow
                     if (Environment.GetEnvironmentVariable("LIVETROPOVHF_COV_AUTO") == "1") CovProposeNoAim();
                     CovShowInfo();
                 });
-                CovSetStatus(L("Copertura calcolata", "Coverage computed") + $": {r.RadiusKm:0} km, {r.Az.Length} " + L("direzioni", "bearings") + $", EIRP {r.EirpDbm:0.0} dBm, " +
+                CovSetStatus(L("Copertura calcolata", "Coverage computed") + $": {r.RadiusKm:0} km, {r.Az.Length} " + L("direzioni", "bearings") + CovSlicesText(r) + $", EIRP {r.EirpDbm:0.0} dBm, " +
                              L("in ", "in ") + CalcLog.Dur(r.Seconds * 1000) + (r.DemMissing > 0 ? L($" · {r.DemMissing} riquadri del terreno non scaricati (trattati come mare)", $" · {r.DemMissing} terrain tiles not downloaded (treated as sea)") : "") +
                              (a.UseForecast && r.ForecastPoints == 0 ? L(" · la previsione propria non copre la zona: rifrazione e condotti a valori medi (ΔN 45, N0 325)", " · the own forecast does not cover the area: refraction and ducts at average values (ΔN 45, N0 325)") : "") +
+                             (r.FullCalcs > 0 ? L($" · condotti e strati: calcolo completo come nella «Propria» su {r.FullDirs} direzioni, {r.FullCalcs} punti ogni {r.FullStepKm:0} km (fino a {r.FullMaxGainDb:0} dB in più della P.452)",
+                                                    $" · ducts and layers: full computation as in «Own» on {r.FullDirs} bearings, {r.FullCalcs} points every {r.FullStepKm:0} km (up to {r.FullMaxGainDb:0} dB more than P.452)")
+                              : a.FullDucts && a.UseForecast && r.ForecastPoints > 0 ? L(" · la previsione non vede condotti né strati sulla zona", " · the forecast sees no ducts or layers over the area") : "") +
                              L(". Clic sulla mappa per il livello di un punto.", ". Click the map for a point's level."));
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { CovSetStatus(L("Interrotto.", "Stopped.")); }
@@ -264,7 +297,7 @@ public sealed partial class MainWindow
         if (!(_covMap?.Probe is LatLon p)) { _covInfo.Text = L("Clicca un punto della mappa per il livello previsto lì.", "Click a point on the map for its predicted level."); return; }
         double v = r.At(p), d = Geo.DistKm(r.Tx, p), az = Geo.Azimuth(r.Tx, p);
         int u = Coverage.SUnit(v, CovS9, CovStep);
-        string hz = r.HorizonDeg == null ? "" : " · " + L("orizzonte", "horizon") + $" {r.HorizonDeg[(int)Math.Round(az / (360.0 / r.HorizonDeg.Length)) % r.HorizonDeg.Length]:+0.0;−0.0}°";
+        string hz = r.HorizonDeg == null ? "" : " · " + L("orizzonte", "horizon") + $" {r.HorizonDeg[r.IndexOfAz(az)]:+0.0;−0.0}°";
         if (Coverage.InAny(az, CovNoAim))
         {
             _covInfo.Text = $"{LocatorX.From(p, 6)} · {d:0} km · az {az:0}°{hz}\n" +
@@ -277,6 +310,7 @@ public sealed partial class MainWindow
              : $"{v:0.0} dBm · " + (u >= 1 ? $"S{u}" : L("sotto S1", "below S1")) + "\n" +
                $"EIRP {r.EirpDbm:0.0} dBm · " + L("perdita di tratta", "path loss") + $" {r.EirpDbm - (v - r.CalibDb) + CNum("cov_rx_gain", 12) - CNum("cov_rx_cable", 1):0.0} dB" +
                (Math.Abs(r.CalibDb) > 0.05 ? " · " + L("taratura", "calibration") + $" {r.CalibDb:+0.0;−0.0} dB" : "") +
+               (r.Ducted != null && r.Ducted[r.IndexOfAz(az)] && r.FullCalcs > 0 ? "\n" + L("Direzione con condotti o strati: il livello comprende la correzione del calcolo completo della «Propria».", "Bearing with ducts or layers: the level includes the correction from the «Own» full computation.") : "") +
                "\n" + L("Per il calcolo completo di questa tratta (S/N per modo, strati, puntamento) usa la linguetta «Propria».", "For the full computation of this path (S/N per mode, layers, heading) use the «Own» tab."));
         if (double.IsNaN(v) || _covInput == null) return;
         int seq = ++_covExplainSeq; var inp = _covInput; string head = _covInfo.Text;

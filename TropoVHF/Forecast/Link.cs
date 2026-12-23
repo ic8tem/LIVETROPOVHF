@@ -1,4 +1,4 @@
-using TropoVHF.Core;
+﻿using TropoVHF.Core;
 
 namespace TropoVHF.Forecast;
 
@@ -297,7 +297,7 @@ public static class LinkCalc
     }
 
     /// <summary>Calcolo completo; prof = profili di previsione lungo il percorso (o null se non c'è previsione).</summary>
-    public static async Task<LinkResult> Compute(Station tx, Station rx, Options o, Srtm srtm, IList<ProfileResult> prof, CancellationToken ct, bool sub = false)
+    public static async Task<LinkResult> Compute(Station tx, Station rx, Options o, Srtm srtm, IList<ProfileResult> prof, CancellationToken ct, bool sub = false, bool keepNear = false)
     {
         var r = new LinkResult { FreqMHz = o.FreqMHz, TxPos = tx.Pos, RxPos = rx.Pos };
         r.DistKm = Geo.DistKm(tx.Pos, rx.Pos);
@@ -310,7 +310,9 @@ public static class LinkCalc
         double step = Math.Max(0.03, Math.Min(0.25, r.DistKm / 4000));      // 30 m fino a 120 km, poi più largo
         var pts = PathPoints(tx.Pos, rx.Pos, step, out var dist);
         r.Times.Lap("preparazione");
-        srtm.Near = new[] { tx.Pos, rx.Pos };   // 1.7.1: TINITALY (10 m) vicino alle stazioni in Italia
+        // 1.8.1: i punti di controllo della copertura tengono le stazioni già scelte (keepNear),
+        // così non si scarica TINITALY attorno a ognuno
+        if (!keepNear || srtm.Near == null) srtm.Near = new[] { tx.Pos, rx.Pos };   // 1.7.1: TINITALY (10 m) vicino alle stazioni in Italia
         var (h, ok) = await srtm.Heights(pts, ct);
         r.Times.Lap("terreno DEM 30 m");
         r.TilesMissing = srtm.Missing;
