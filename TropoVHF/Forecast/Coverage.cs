@@ -330,7 +330,7 @@ public static class Coverage
             await Task.WhenAll(tasks);
             corr[az] = c;
             if (c.Any(x => !double.IsNaN(x) && Math.Abs(x) >= 1))
-                CalcLog.W($"  {az:0}°: " + string.Join(", ", ctrlJ.Select((j, k) => $"{distR[j]:0} km {(double.IsNaN(c[k]) ? "—" : c[k].ToString("+0.0;−0.0"))} dB ({mech[k]})")));
+                CalcLog.W($"  {az:0}°: " + string.Join(", ", ctrlJ.Select((j, k) => $"{distR[j]:0} km {(double.IsNaN(c[k]) ? "—" : c[k].ToString("+0.0;−0.0;0.0"))} dB ({mech[k]})")));
             progress?.Invoke(Ui.Lang.Tr("Copertura: condotti e strati, calcolo completo", "Coverage: ducts and layers, full computation") + $" {done}/{total} ({az:0}°)…");
         }
         // direzioni con condotto saltate per il limite: correzione della direzione calcolata più vicina
