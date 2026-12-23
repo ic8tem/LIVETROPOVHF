@@ -4,6 +4,10 @@ Le versioni 0.x sono beta: compilate dall'autore per prova, non pubblicate come 
 Numerazione: la cifra centrale sale con le funzioni nuove, l'ultima con le sole correzioni.
 Fino alla 0.3.0 il programma si chiamava "Previsione Tropo VHF" (TropoVHF).
 
+## 1.8.2 — 23/12/2026
+- Interfaccia anche in sloveno (Slovenščina), 38 lingue in tutto. Le guide restano nelle lingue di prima: in sloveno si vedono in inglese.
+- Contiene anche le novità della 1.8.1, che non era uscita.
+
 ## 1.8.1 — 23/12/2026
 - Copertura: fino a 3 zone in cui l'antenna non si gira mai (settori di azimut da-a, es. 20-60 o 350-15), dove la mappa non mostra copertura. «Proponi dalle chiusure d'orizzonte» le ricava dall'angolo dell'orizzonte visto dalla propria antenna (terreno reale, k = 4/3) sopra una soglia scelta (2° di partenza); si cambiano senza ricalcolare. Nel punto cliccato si legge anche l'altezza dell'orizzonte in quella direzione.
 - Copertura, spicchi delle direzioni: automatici (prima ogni 5°, poi 2° o 1° solo dove due direzioni vicine danno livelli molto diversi o un orizzonte diverso: ombre delle montagne, coste, bordi dei condotti) oppure fissi a 5°, 2° o 1°.
