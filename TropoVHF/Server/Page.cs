@@ -71,7 +71,7 @@ function tSel(){ return hours.length ? hours[+$('hour').value] : new Date().toIS
 async function j(u){ const r = await fetch(u); return r.json(); }
 async function status(){
   st = await j('api/status');
-  $('run').textContent = (st.replay ? `replay of ${st.replay} (archived forecasts, ${st.source})` : `GFS run ${st.run && !st.run.startsWith('0001') ? st.run.replace('T',' ').slice(0,16) + ' UTC' : '—'} · ${st.source}`) + ` · ${st.status} · v${st.version}`;
+  $('run').textContent = (st.replay ? `replay of ${st.replay} (archived forecasts, ${st.source})` : `GFS run ${st.run && !st.run.startsWith('0001') ? st.run.replace('T',' ').slice(0,16) + ' UTC' : '—'} · ${st.source}`) + (st.replay ? '' : ` · ${st.status}`) + ` · v${st.version}`;
   if (!$('freq').options.length) { st.freqs.forEach(f => $('freq').add(new Option(f >= 1000 ? (f/1000).toFixed(1)+' GHz' : f+' MHz', f))); }
   const qt = new URLSearchParams(location.search).get('t');
   const prev = (!hours.length && qt) ? qt : tSel(); hours = st.hours || [];
