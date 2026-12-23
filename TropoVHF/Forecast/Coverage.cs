@@ -19,6 +19,10 @@ public sealed class CoverageInput
     public LatLon Tx;
     public double TxAglM = 10, PowerW = 100, TxGainDbi = 13, TxCableDb = 1.5;
     public double RxAglM = 10, RxGainDbi = 12, RxCableDb = 1;
+    /// <summary>1.8.1: guadagno della catena di ricezione del corrispondente dall'antenna all'ingresso della radio
+    /// (perdite prima del preampli, preampli, cavo di discesa); NaN = solo «− RxCableDb» come prima.</summary>
+    public double RxChainDb = double.NaN;
+    public double RxTotalDb => RxGainDbi + (double.IsNaN(RxChainDb) ? -RxCableDb : RxChainDb);
     public double FreqMHz = 144.3, RadiusKm = 500;
     public DateTime Utc;
     public bool UseForecast = true;     // ΔN e N0 dalla previsione (condotti previsti); spento = valori medi
@@ -51,6 +55,7 @@ public sealed class CoverageResult
     public double[,] Ground;            // suolo (m) in ogni punto calcolato
     public bool[,] Sea;
     public double CalibDb;              // spostamento della taratura (dB)
+    public double RxTotalDb;            // 1.8.1: guadagno d'antenna + catena del corrispondente usati nel calcolo (per cambiarli senza ricalcolare)
     public int DemMissing;
     public int ForecastPoints;          // punti della previsione propria usati (0 = valori medi)
     public double Seconds;
@@ -108,7 +113,7 @@ public static class Coverage
         int nRing = (int)Math.Floor(R / ring);
         var distR = Enumerable.Range(1, nRing).Select(j => j * ring).ToArray();
         double eirp = 10 * Math.Log10(Math.Max(0.001, a.PowerW) * 1000) - a.TxCableDb + a.TxGainDbi;
-        double rxGain = a.RxGainDbi - a.RxCableDb;
+        double rxGain = a.RxTotalDb;
         int nPts = (int)Math.Ceiling(R / ds) + 1;
         srtm.Near = new[] { a.Tx };
         int missing0 = srtm.Missing;
@@ -250,7 +255,7 @@ public static class Coverage
             Tx = a.Tx, RadiusKm = R, FreqMHz = a.FreqMHz, StepKm = ring, Utc = a.Utc, EirpDbm = eirp,
             Az = azArr, AzLo = new double[nAz], AzHi = new double[nAz], Dist = distR,
             Dbm = new float[nAz, nRing], Ground = new double[nAz, nRing], Sea = new bool[nAz, nRing], HorizonDeg = new double[nAz],
-            N5 = n5, N2 = n2, N1 = n1, Ducted = new bool[nAz],
+            N5 = n5, N2 = n2, N1 = n1, Ducted = new bool[nAz], RxTotalDb = rxGain,
             FullDirs = full.dirs, FullCalcs = full.calcs, FullStepKm = full.step, FullMaxGainDb = full.maxGain
         };
         for (int i = 0; i < nAz; i++)
@@ -450,3 +455,54 @@ public static class Coverage
         return (o, dN, n0, n);
     }
 }
+
+/// <summary>
+/// 1.8.1 — Catena di ricezione del corrispondente, come in YAEC: perdite prima del preampli, preampli (facoltativo), cavo di discesa e radio,
+/// con la cifra di rumore della radio ricavata dal suo MDS (NF = MDS + 174 − 10·log B) e la formula di Friis
+/// (H.T. Friis 1944; HP/Agilent Application Note 57-1). Rumore esterno: temperatura d'antenna (cielo e terreno nei lobi, come i Ta di VE7BQH)
+/// più il rumore artificiale della ITU-R P.372-16 (§ 5, Fam = c − d·log f per città, zona residenziale e rurale).
+/// </summary>
+public sealed class RxChain
+{
+    public double LossPreDb = 0.3, PreampGainDb = 20, PreampNfDb = 0.6, CableDb = 1, MdsDbm = -138, MdsBwHz = 500, BwHz = 2500, TantK = 300, FreqMHz = 144.3;
+    public bool Preamp;
+    public int Env;                     // 0 = nessun rumore artificiale, 1 = rurale, 2 = residenziale, 3 = città
+
+    static double Lin(double db) => Math.Pow(10, db / 10);
+    public double GainDb => -Math.Max(0, LossPreDb) + (Preamp ? PreampGainDb : 0) - Math.Max(0, CableDb);
+    public double RadioNfDb => Math.Max(0.1, MdsDbm + 174 - 10 * Math.Log10(Math.Max(1, MdsBwHz)));
+
+    public double SysNfDb
+    {
+        get
+        {
+            var st = new List<(double f, double g)> { (Lin(Math.Max(0, LossPreDb)), 1 / Lin(Math.Max(0, LossPreDb))) };
+            if (Preamp) st.Add((Lin(Math.Max(0, PreampNfDb)), Lin(PreampGainDb)));
+            st.Add((Lin(Math.Max(0, CableDb)), 1 / Lin(Math.Max(0, CableDb))));
+            st.Add((Lin(RadioNfDb), 1));
+            double F = 0, G = 1;
+            for (int i = 0; i < st.Count; i++) { F += i == 0 ? st[i].f : (st[i].f - 1) / G; G *= st[i].g; }
+            return 10 * Math.Log10(F);
+        }
+    }
+
+    public double TeK => 290 * (Lin(SysNfDb) - 1);
+
+    /// <summary>Rumore artificiale mediano della ITU-R P.372-16, in kelvin, alla frequenza della banda.</summary>
+    public double ManMadeK
+    {
+        get
+        {
+            double c, d;
+            switch (Env) { case 1: c = 67.2; d = 27.7; break; case 2: c = 72.5; d = 27.7; break; case 3: c = 76.8; d = 27.7; break; default: return 0; }
+            return 290 * Lin(c - d * Math.Log10(Math.Max(1, FreqMHz)));
+        }
+    }
+
+    public double TsysK => Math.Max(0, TantK) + ManMadeK + TeK;
+    /// <summary>Rumore riferito ai morsetti dell'antenna nella banda di ascolto: è l'MDS del sistema (S/N = 0 dB).</summary>
+    public double NoiseAntDbm => -198.6 + 10 * Math.Log10(Math.Max(1, TsysK)) + 10 * Math.Log10(Math.Max(1, BwHz));
+    /// <summary>Lo stesso rumore all'ingresso della radio, confrontabile con i livelli della mappa.</summary>
+    public double NoiseInDbm => NoiseAntDbm + GainDb;
+}
+

@@ -18,7 +18,7 @@ public sealed partial class MainForm
     CoverageInput _covInput;
     int _covExplainSeq;
     CancellationTokenSource _covCts;
-    Label _covStatus, _covInfo, _covRadiusLbl, _covTime, _covHz;
+    Label _covStatus, _covInfo, _covRadiusLbl, _covTime, _covHz, _covRx;
     CheckBox _covB3, _covB6;
     readonly Dictionary<string, TextBox> _covBox = new();
 
@@ -71,6 +71,7 @@ public sealed partial class MainForm
         {
             var t = Box(_st.S.Get(key, def), w);
             t.TextChanged += (_, _) => { _st.S.Set(key, (t.Text ?? "").Trim()); _st.Dirty = true; if (key == "cov_s9") _covMap?.InvalidateVisual();
+                                         if (key.StartsWith("cov_rx_") && key != "cov_rx_agl") CovRxChanged();
                                          if (key.StartsWith("cov_na") || key == "cov_hz") { _covMap?.InvalidateVisual(); CovHorizonText(); CovShowInfo(); } };
             _covBox[key] = t;
             return t;
@@ -96,7 +97,41 @@ public sealed partial class MainForm
         var (rxSec, rx) = Section(L("Il corrispondente (uguale in ogni punto)", "The other station (same everywhere)"), 1);
         Add(rx, FRow(L("Antenna dal suolo, m", "Antenna above ground, m"), Field("cov_rx_agl", "10")));
         Add(rx, FRow(L("Guadagno dell'antenna, dBi", "Antenna gain, dBi"), Field("cov_rx_gain", "12")));
-        Add(rx, FRow(L("Perdita del cavo, dB", "Cable loss, dB"), Field("cov_rx_cable", "1")));
+        // 1.8.1: catena di ricezione come in YAEC (perdite, preampli, cavo, MDS della radio) e rumore esterno
+        Add(rx, FRow(L("Perdite prima del preampli, dB", "Losses before the preamp, dB"), Field("cov_rx_lpre", "0.3")));
+        Add(rx, Chk(L("Preampli in antenna", "Mast preamp"), _st.S.GetBool("cov_rx_pa", false), v => { _st.S.SetBool("cov_rx_pa", v); _st.Dirty = true; CovRxChanged(); }));
+        Add(rx, FRow(L("Guadagno del preampli, dB", "Preamp gain, dB"), Field("cov_rx_pag", "20")));
+        Add(rx, FRow(L("Cifra di rumore del preampli, dB", "Preamp noise figure, dB"), Field("cov_rx_panf", "0.6")));
+        Add(rx, FRow(L("Perdita del cavo di discesa, dB", "Feed line loss, dB"), Field("cov_rx_cable", "1")));
+        Add(rx, FRow(L("MDS della radio, dBm", "Radio MDS, dBm"), Field("cov_rx_mds", "-138")));
+        Add(rx, FRow(L("MDS misurato in, Hz", "MDS measured in, Hz"), Field("cov_rx_mdsbw", "500")));
+        Add(rx, FRow(L("Banda di ascolto, Hz", "Listening bandwidth, Hz"), Field("cov_rx_bw", "2500")));
+        Add(rx, FRow(L("Temperatura d'antenna, K", "Antenna temperature, K"), Field("cov_rx_ta", "300")));
+        Add(rx, Lbl(L("Rumore artificiale (ITU-R P.372)", "Man-made noise (ITU-R P.372)"), 8.5f, _th.Sub));
+        var envRow = Row();
+        var envChk = new List<(CheckBox c, int v)>();
+        bool envBusy = false;
+        string[] envIt = { "Solo antenna", "Rurale", "Residenziale", "Città" }, envEn = { "Antenna only", "Rural", "Residential", "City" };
+        for (int e = 0; e < 4; e++)
+        {
+            int ev = e;
+            var cbx = Chk(L(envIt[e], envEn[e]), _st.S.GetInt("cov_rx_env", 0) == e, on =>
+            {
+                if (envBusy) return;
+                envBusy = true;
+                if (on) { _st.S.SetInt("cov_rx_env", ev); _st.Dirty = true; }
+                int cur = _st.S.GetInt("cov_rx_env", 0);
+                foreach (var (c2, v2) in envChk) c2.Checked = v2 == cur;
+                envBusy = false;
+                CovRxChanged();
+            });
+            tips.SetToolTip(cbx, L("Rumore artificiale mediano della ITU-R P.372-16 (§ 5), che si somma alla temperatura d'antenna. È riferito a un'antenna verticale corta: una Yagi orizzontale ne raccoglie di solito meno.",
+                                   "Median man-made noise from ITU-R P.372-16 (§ 5), added to the antenna temperature. It refers to a short vertical antenna: a horizontal Yagi usually picks up less."));
+            envChk.Add((cbx, e)); envRow.Controls.Add(cbx);
+        }
+        Add(rx, envRow);
+        _covRx = WrapLbl("", 8.5f, _th.Sub);
+        Add(rx, _covRx);
         Add(col, rxSec);
 
         var (scSec, sc) = Section(L("Scala S-meter e raggio", "S-meter scale and radius"), 2);
@@ -107,6 +142,15 @@ public sealed partial class MainForm
         tips.SetToolTip(_covB6, L("Raccomandazione IARU R1 per le VHF: S9 = −93 dBm e 6 dB per punto S, quindi S1 = −141 dBm.", "IARU R1 recommendation for VHF: S9 = −93 dBm and 6 dB per S-unit, so S1 = −141 dBm."));
         seg.Controls.Add(_covB3); seg.Controls.Add(_covB6);
         Add(sc, seg);
+        // 1.8.1: colori per punti S oppure per S/N (margine sul rumore del sistema del corrispondente)
+        var mRow = Row();
+        CheckBox mS = null, mN = null;
+        mS = Chk(L("Livelli S", "S levels"), !CovSnr, v => { if (v) { _st.S.SetInt("cov_mode", 0); _st.Dirty = true; if (mN != null) mN.Checked = false; _covMap?.InvalidateVisual(); CovShowInfo(); } });
+        mN = Chk(L("S/N sul rumore", "S/N over noise"), CovSnr, v => { if (v) { _st.S.SetInt("cov_mode", 1); _st.Dirty = true; if (mS != null) mS.Checked = false; _covMap?.InvalidateVisual(); CovShowInfo(); } });
+        tips.SetToolTip(mN, L("Colori per S/N nella banda di ascolto del corrispondente: 0 dB è il suo rumore di sistema (MDS del sistema, con antenna, rumore artificiale, preampli, cavo e radio); un colore ogni 3 o 6 dB.",
+                              "Colours by S/N in the other station's listening bandwidth: 0 dB is its system noise (system MDS, with antenna, man-made noise, preamp, cable and radio); one colour every 3 or 6 dB."));
+        mRow.Controls.Add(mS); mRow.Controls.Add(mN);
+        Add(sc, FRow(L("Colori della mappa", "Map colours"), mRow));
         int r0 = Math.Clamp(_st.S.GetInt("cov_r", 500), 10, 1000);
         _covRadiusLbl = Lbl($"{r0} km", 9f, _th.Accent, true);
         var sl = new TrackBar { Minimum = 1, Maximum = 100, Value = Math.Clamp(r0 / 10, 1, 100), TickFrequency = 10, Width = 220, BackColor = C(_th.Chip) };
@@ -180,7 +224,8 @@ public sealed partial class MainForm
         var left = ScrollBox(col, C(_th.Panel));
         left.Dock = DockStyle.Left; left.Width = 420;
         _covMap = new MapView(_st, _th) { PreviewSource = "own" };
-        _covPaint = new CoveragePainter { Map = _covMap, Th = _th, Result = () => _covLast, S9 = () => CovS9, Step = () => CovStep, NoAim = () => CovNoAim };
+        _covPaint = new CoveragePainter { Map = _covMap, Th = _th, Result = () => _covLast, S9 = () => CovS9, Step = () => CovStep, NoAim = () => CovNoAim,
+                                      Adj = () => CovAdj(_covLast), Snr = () => CovSnr, NoiseDbm = () => CovChain.NoiseInDbm, BwHz = () => CovChain.BwHz };
         _covMap.OwnLayer = ctx => _covPaint.DrawLayer(ctx);
         _covMap.OwnOverlay = ctx => _covPaint.DrawOverlay(ctx);
         _covMap.SelectionChanged += () => Ui(CovShowInfo);
@@ -190,6 +235,7 @@ public sealed partial class MainForm
         root.Controls.Add(left);
         CovTimeLabel();
         CovHorizonText();
+        CovRxText();
         return root;
     }
 
@@ -211,7 +257,7 @@ public sealed partial class MainForm
         var a = new CoverageInput
         {
             Tx = q, TxAglM = CNum("cov_tx_agl", 10), PowerW = CNum("cov_tx_w", 100), TxGainDbi = CNum("cov_tx_gain", 13), TxCableDb = CNum("cov_tx_cable", 1),
-            RxAglM = CNum("cov_rx_agl", 10), RxGainDbi = CNum("cov_rx_gain", 12), RxCableDb = CNum("cov_rx_cable", 1),
+            RxAglM = CNum("cov_rx_agl", 10), RxGainDbi = CNum("cov_rx_gain", 12), RxCableDb = CNum("cov_rx_cable", 1), RxChainDb = CovChain.GainDb,
             FreqMHz = FcFreq, RadiusKm = Math.Clamp(_st.S.GetInt("cov_r", 500), 10, 1000), Utc = FcTime, UseForecast = _st.S.GetBool("cov_fc", true),
             AzStepDeg = CovAzStep, FullDucts = _st.S.GetBool("cov_full", true),
             ForceFull = Environment.GetEnvironmentVariable("LIVETROPOVHF_COV_FULL") == "1"   // Claude: solo per le prove su Linux
@@ -233,6 +279,7 @@ public sealed partial class MainForm
                     CovCalibrate(LocatorX.TryParse(_st.S.Get("cov_cal_loc", ""), out _) && _st.S.Get("cov_cal_dbm", "") != "", true);
                     _covMap?.InvalidateVisual();
                     CovHorizonText();
+                    CovRxText();
                     CovShowInfo();
                 });
                 CovSetStatus(L("Copertura calcolata", "Coverage computed") + $": {r.RadiusKm:0} km, {r.Az.Length} " + L("direzioni", "bearings") + CovSlicesText(r) + $", EIRP {r.EirpDbm:0.0} dBm, " +
@@ -255,7 +302,7 @@ public sealed partial class MainForm
         if (on)
         {
             if (!LocatorX.TryParse(_st.S.Get("cov_cal_loc", "").Trim(), out var p)) { if (!quiet) CovSetStatus(L("Locatore della taratura non valido.", "Invalid calibration locator.")); return; }
-            double meas = CNum("cov_cal_dbm", double.NaN), model = _covLast.At(p);
+            double meas = CNum("cov_cal_dbm", double.NaN), model = _covLast.At(p) + CovAdj(_covLast);
             if (double.IsNaN(meas) || double.IsNaN(model)) { if (!quiet) CovSetStatus(L("Taratura: livello mancante o punto fuori dal raggio.", "Calibration: level missing or point outside the radius.")); return; }
             _covLast.CalibDb = meas - model;
             CovSetStatus(L("Taratura: ", "Calibration: ") + $"{_st.S.Get("cov_cal_loc", "").Trim().ToUpperInvariant()} {meas:0} dBm " + L("contro", "vs") + $" {model:0} dBm " + L("calcolati", "computed") + $" → {_covLast.CalibDb:+0.0;−0.0} dB " + L("su tutta la mappa.", "on the whole map."));
@@ -271,8 +318,9 @@ public sealed partial class MainForm
         var r = _covLast;
         if (r == null) { _covInfo.Text = L("Calcola la copertura, poi clicca un punto della mappa.", "Compute the coverage, then click a point on the map."); return; }
         if (!(_covMap?.Probe is LatLon p)) { _covInfo.Text = L("Clicca un punto della mappa per il livello previsto lì.", "Click a point on the map for its predicted level."); return; }
-        double v = r.At(p), d = Geo.DistKm(r.Tx, p), az = Geo.Azimuth(r.Tx, p);
+        double v = r.At(p) + CovAdj(r), d = Geo.DistKm(r.Tx, p), az = Geo.Azimuth(r.Tx, p);
         int u = Coverage.SUnit(v, CovS9, CovStep);
+        var ch = CovChain;
         string hz = r.HorizonDeg == null ? "" : " · " + L("orizzonte", "horizon") + $" {r.HorizonDeg[r.IndexOfAz(az)]:+0.0;−0.0}°";
         if (Coverage.InAny(az, CovNoAim))
         {
@@ -283,8 +331,8 @@ public sealed partial class MainForm
         }
         _covInfo.Text = $"{LocatorX.From(p, 6)} · {d:0} km · az {az:0}°{hz}\r\n" +
             (double.IsNaN(v) ? L("Fuori dal raggio calcolato.", "Outside the computed radius.")
-             : $"{v:0.0} dBm · " + (u >= 1 ? $"S{u}" : L("sotto S1", "below S1")) + "\r\n" +
-               $"EIRP {r.EirpDbm:0.0} dBm · " + L("perdita di tratta", "path loss") + $" {r.EirpDbm - (v - r.CalibDb) + CNum("cov_rx_gain", 12) - CNum("cov_rx_cable", 1):0.0} dB" +
+             : $"{v:0.0} dBm · " + (u >= 1 ? $"S{u}" : L("sotto S1", "below S1")) + $" · S/N {v - ch.NoiseInDbm:+0.0;−0.0} dB in {ch.BwHz:0} Hz" + "\r\n" +
+               $"EIRP {r.EirpDbm:0.0} dBm · " + L("perdita di tratta", "path loss") + $" {r.EirpDbm - (r.At(p) - r.CalibDb) + r.RxTotalDb:0.0} dB" +
                (Math.Abs(r.CalibDb) > 0.05 ? " · " + L("taratura", "calibration") + $" {r.CalibDb:+0.0;−0.0} dB" : "") +
                (r.Ducted != null && r.Ducted[r.IndexOfAz(az)] && r.FullCalcs > 0 ? "\r\n" + L("Direzione con condotti o strati: il livello comprende la correzione del calcolo completo della «Propria».", "Bearing with ducts or layers: the level includes the correction from the «Own» full computation.") : "") +
                "\r\n" + L("Per il calcolo completo di questa tratta (S/N per modo, strati, puntamento) usa la linguetta «Propria».", "For the full computation of this path (S/N per mode, layers, heading) use the «Own» tab."));
@@ -295,7 +343,7 @@ public sealed partial class MainForm
             try
             {
                 var (o, dN, n0, _) = await Coverage.Explain(inp, p, _srtm, _own, CancellationToken.None);
-                double lvl = 10 * Math.Log10(Math.Max(0.001, inp.PowerW) * 1000) - inp.TxCableDb + inp.TxGainDbi - o.Lb + inp.RxGainDbi - inp.RxCableDb + (_covLast?.CalibDb ?? 0);
+                double lvl = 10 * Math.Log10(Math.Max(0.001, inp.PowerW) * 1000) - inp.TxCableDb + inp.TxGainDbi - o.Lb + inp.RxTotalDb + (_covLast?.CalibDb ?? 0) + CovAdj(_covLast);
                 string t = "\r\n" + L("Sul profilo esatto fino al punto (P.452-18 al 20% del tempo):", "On the exact profile to the point (P.452-18 at 20% of time):") + "\r\n" +
                            L("spazio libero e gas", "free space and gas") + $" {o.Lbfsg:0.0} dB · " + L("diffrazione sul terreno", "terrain diffraction") + $" {o.Ldp:0.0} dB\r\n" +
                            L("troposcatter", "troposcatter") + $" {o.Lbs:0.0} dB · " + L("condotti e strati", "ducts and layers") + $" {o.Lba:0.0} dB\r\n" +
@@ -360,5 +408,31 @@ public sealed partial class MainForm
         if (cl.Count == 0) { CovSetStatus(L($"Nessuna direzione con l'orizzonte chiuso da {thr:0.#}° in su: abbassa la soglia o scrivi le zone a mano.", $"No bearing with the horizon closed from {thr:0.#}° up: lower the threshold or type the zones by hand.")); return; }
         CovSetNoAim(cl);
         CovSetStatus(L("Zone proposte dalle chiusure d'orizzonte: ", "Zones suggested from the horizon closures: ") + string.Join(", ", cl.Select(c => $"{c.From:0}–{c.To:0}°")) + L(". Si possono correggere a mano.", ". They can be corrected by hand."));
+    }
+
+    /// <summary>1.8.1: catena di ricezione del corrispondente dalle impostazioni (come in YAEC).</summary>
+    RxChain CovChain => new RxChain
+    {
+        LossPreDb = CNum("cov_rx_lpre", 0.3), Preamp = _st.S.GetBool("cov_rx_pa", false), PreampGainDb = CNum("cov_rx_pag", 20), PreampNfDb = CNum("cov_rx_panf", 0.6),
+        CableDb = CNum("cov_rx_cable", 1), MdsDbm = CNum("cov_rx_mds", -138), MdsBwHz = CNum("cov_rx_mdsbw", 500), BwHz = CNum("cov_rx_bw", 2500),
+        TantK = CNum("cov_rx_ta", 300), Env = Math.Max(0, Math.Min(3, _st.S.GetInt("cov_rx_env", 0))), FreqMHz = FcFreq
+    };
+
+    bool CovSnr => _st.S.GetInt("cov_mode", 0) == 1;
+
+    /// <summary>dB da aggiungere ai livelli dell'ultimo calcolo se guadagno o catena del corrispondente sono cambiati dopo.</summary>
+    double CovAdj(CoverageResult r) => r == null ? 0 : CNum("cov_rx_gain", 12) + CovChain.GainDb - r.RxTotalDb;
+
+    void CovRxChanged() { _covMap?.InvalidateVisual(); CovRxText(); CovShowInfo(); }
+
+    void CovRxText()
+    {
+        if (_covRx == null || _covRx.IsDisposed) return;
+        var c = CovChain;
+        _covRx.Text = L("Radio: NF", "Radio: NF") + $" {c.RadioNfDb:0.0} dB " + L("(dall'MDS)", "(from the MDS)") + " · " + L("sistema: NF", "system: NF") + $" {c.SysNfDb:0.00} dB, Te {c.TeK:0} K\r\n" +
+                      L("T di sistema", "System T") + $" {c.TsysK:0} K (" + L("antenna", "antenna") + $" {c.TantK:0} K" + (c.ManMadeK > 0 ? " + " + L("artificiale", "man-made") + $" {c.ManMadeK:0} K" : "") + ")\r\n" +
+                      L("Rumore all'antenna in", "Noise at the antenna in") + $" {c.BwHz:0} Hz: {c.NoiseAntDbm:0.0} dBm (" + L("MDS del sistema", "system MDS") + ") · " +
+                      L("catena", "chain") + $" {c.GainDb:+0.0;−0.0} dB → " + L("alla radio", "at the radio") + $" {c.NoiseInDbm:0.0} dBm" +
+                      (_covLast != null && Math.Abs(CovAdj(_covLast)) > 0.05 ? "\r\n" + L($"Rispetto al calcolo: {CovAdj(_covLast):+0.0;−0.0} dB, applicati senza ricalcolare.", $"Compared with the computation: {CovAdj(_covLast):+0.0;−0.0} dB, applied without recomputing.") : "");
     }
 }

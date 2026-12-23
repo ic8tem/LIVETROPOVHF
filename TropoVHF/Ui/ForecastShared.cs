@@ -1335,6 +1335,22 @@ public sealed class CoveragePainter
     public Func<double> Opacity = () => 0.62;
     /// <summary>1.8.1: settori in cui l'antenna non si gira mai (fino a 3): niente copertura, tratteggio grigio.</summary>
     public Func<IReadOnlyList<(double From, double To)>> NoAim = () => null;
+    /// <summary>1.8.1: dB da aggiungere ai livelli calcolati (catena di ricezione del corrispondente cambiata dopo il calcolo).</summary>
+    public Func<double> Adj = () => 0;
+    /// <summary>1.8.1: scala «S/N»: i colori vanno per margine sul rumore del sistema (0 dB = MDS del sistema) invece che per punti S.</summary>
+    public Func<bool> Snr = () => false;
+    public Func<double> NoiseDbm = () => double.NaN;  // rumore all'ingresso della radio nella banda di ascolto
+    public Func<double> BwHz = () => 2500;
+
+    /// <summary>Classe di colore: −1 nulla, 0 sotto S1 (o sotto il rumore), 1–9.</summary>
+    public int Class(double v, double s9, double st)
+    {
+        if (double.IsNaN(v)) return -1;
+        if (!Snr()) return Coverage.SUnit(v, s9, st);
+        double sn = v - NoiseDbm();
+        if (double.IsNaN(sn)) return -1;
+        return sn < 0 ? 0 : Math.Min(9, (int)Math.Floor(sn / st) + 1);
+    }
 
     /// <summary>Colori da S1 (blu) a S9 (giallo): scala sequenziale, si distinguono anche per chiarezza.</summary>
     public static readonly Color[] Cols =
@@ -1351,7 +1367,8 @@ public sealed class CoveragePainter
         if (r == null || Map == null) return;
         double s9 = S9(), st = Step();
         var na = NoAim?.Invoke();
-        var key = string.Join("|", r.GetHashCode(), r.CalibDb.ToString("0.0"), s9, st, Map.Proj.Key, Map.Bounds.Width.ToString("0"), Map.Bounds.Height.ToString("0"),
+        double adj = Adj();
+        var key = string.Join("|", r.GetHashCode(), r.CalibDb.ToString("0.0"), s9, st, adj.ToString("0.0"), Snr(), NoiseDbm().ToString("0.0"), Map.Proj.Key, Map.Bounds.Width.ToString("0"), Map.Bounds.Height.ToString("0"),
                               na == null ? "" : string.Join(";", na.Select(Coverage.SectorText)));
         if (key != _key || _geo == null)
         {
@@ -1367,7 +1384,7 @@ public sealed class CoveragePainter
                         if (Coverage.InAny(r.Az[i], na)) break;      // antenna mai puntata qui
                         double v = r.Dbm[i, j];
                         if (double.IsNaN(v)) continue;
-                        int k = Coverage.SUnit(v + r.CalibDb, s9, st);
+                        int k = Class(v + r.CalibDb + adj, s9, st);
                         if (k < 0) continue;
                         int gi = k == 0 ? 9 : k - 1;
                         double d0 = Math.Max(0, r.Dist[j] - half), d1 = r.Dist[j] + half, a0 = r.AzLo[i], a1 = r.AzHi[i];
@@ -1437,23 +1454,25 @@ public sealed class CoveragePainter
         // legenda: sotto S1, S1 … S9
         double lw = Math.Min(W - 24, 640), x0 = 12, y0 = H - 50, cw = lw / 10;
         ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(225, 8, 17, 26)), null, new Rect(x0 - 6, y0 - 22, lw + 12, 64), 8, 8);
-        ctx.DrawText(T(Ui.Lang.Tr("Livello all'ingresso del ricevitore del corrispondente", "Level at the other station's receiver input") +
-                       $" · S9 = {s9:0} dBm · {st:0} dB/S", 10.5, Colors.White), new Point(x0, y0 - 18));
+        bool snr = Snr();
+        ctx.DrawText(T(snr ? Ui.Lang.Tr("S/N del corrispondente", "S/N at the other station") + $" in {BwHz():0} Hz · " + Ui.Lang.Tr("rumore", "noise") + $" {NoiseDbm():0} dBm · {st:0} dB " + Ui.Lang.Tr("per colore", "per colour")
+                           : Ui.Lang.Tr("Livello all'ingresso del ricevitore del corrispondente", "Level at the other station's receiver input") + $" · S9 = {s9:0} dBm · {st:0} dB/S", 10.5, Colors.White), new Point(x0, y0 - 18));
         ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(70, 90, 100, 110)), new Pen(new SolidColorBrush(Color.FromRgb(74, 98, 114)), 1, new DashStyle(new double[] { 3, 2 }, 0)), new Rect(x0 + 1, y0 + 1, cw - 4, 12));
-        ctx.DrawText(T(Ui.Lang.Tr("sotto S1", "below S1"), 9.5, Color.FromRgb(159, 179, 192)), new Point(x0 + 2, y0 + 17));
+        ctx.DrawText(T(snr ? Ui.Lang.Tr("sotto il rumore", "below noise") : Ui.Lang.Tr("sotto S1", "below S1"), 9.5, Color.FromRgb(159, 179, 192)), new Point(x0 + 2, y0 + 17));
         for (int k = 1; k <= 9; k++)
         {
             double x = x0 + k * cw;
             ctx.DrawRectangle(new SolidColorBrush(Cols[k - 1]), null, new Rect(x, y0, cw - 3, 14), 2, 2);
-            ctx.DrawText(T($"S{k} {(k == 9 ? "≥" : "")}{s9 - (9 - k) * st:0}", 9.5, Colors.White, k == 9), new Point(x + 1, y0 + 17));
+            ctx.DrawText(T(snr ? $"{(k == 9 ? "≥" : "")}{(k - 1) * st:0} dB" : $"S{k} {(k == 9 ? "≥" : "")}{s9 - (9 - k) * st:0}", 9.5, Colors.White, k == 9), new Point(x + 1, y0 + 17));
         }
         if (r == null) return;
         if (Map.Probe is LatLon p && Map.Screen(p, out var ps))
         {
-            double v = r.At(p);
+            double v = r.At(p) + Adj();
             bool never = Coverage.InAny(Geo.Azimuth(r.Tx, p), NoAim?.Invoke());
             string s = never ? Ui.Lang.Tr("antenna mai puntata qui", "antenna never aimed here")
                 : double.IsNaN(v) ? Ui.Lang.Tr("fuori dal raggio", "outside the radius")
+                : Snr() ? $"S/N {v - NoiseDbm():+0;−0} dB · {v:0} dBm · {Geo.DistKm(r.Tx, p):0} km"
                 : $"{v:0} dBm · {(Coverage.SUnit(v, s9, st) is int u && u >= 1 ? "S" + u : Ui.Lang.Tr("sotto S1", "below S1"))} · {Geo.DistKm(r.Tx, p):0} km";
             var ft = T(s, 12, Colors.White, true);
             var bx = new Rect(ps.X + 14, ps.Y - 26, ft.Width + 12, ft.Height + 6);
