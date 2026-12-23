@@ -78,6 +78,9 @@ public static class Program
         };
         int pf = Array.IndexOf(args, "--prova-fonti");
         if (pf >= 0) { Environment.ExitCode = Forecast.SourceTest.Run(pf + 1 < args.Length ? args[pf + 1] : "prova-fonti.txt"); return; }
+        // 1.8.1: server web senza interfaccia (mappa della previsione, calcolo da punto a punto, dati del tropo collector di OK1CDJ)
+        int ps = Array.IndexOf(args, "--server");
+        if (ps >= 0) { Environment.ExitCode = Server.WebServer.Run(ps + 1 < args.Length ? args[ps + 1] : "server.json"); return; }
         int pv = Array.IndexOf(args, "--valida");
         // 1.8.1: terzo argomento facoltativo = file di controllo con date proprie (idea di OK1CDJ, segnalazione n. 3)
         if (pv >= 0 && pv + 2 < args.Length) { Environment.ExitCode = Forecast.Validation.Run(args[pv + 1], args[pv + 2], pv + 3 < args.Length && !args[pv + 3].StartsWith("--") ? args[pv + 3] : null); return; }

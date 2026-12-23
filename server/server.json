@@ -1,0 +1,18 @@
+{
+  // LIVETROPOVHF web server: start with  LIVETROPOVHF --server server.json
+  "Port": 8080,
+  "Title": "Tropo forecast — LIVETROPOVHF",
+  "Home": "JO70",
+  "LatMin": 44, "LatMax": 62, "LonMin": -4, "LonMax": 32,
+  "TilesLat": 2, "TilesLon": 3,
+  "Freqs": [ 144.3, 432.2, 1296.2 ],
+  "RefreshMinutes": 60,
+  // tropo collector files (globs allowed in the file name)
+  "SoundingFiles": [ "/data/export/sounding_layers*.csv" ],
+  "PathFiles": [ "/data/export/paths_*.txt" ],
+  "PathHours": 6,
+  "PathMinKm": 500,
+  // look at a past event instead of the live forecast, e.g. "2026-12-05" (archived forecasts from Open-Meteo)
+  "ReplayStart": "",
+  "ReplayDays": 2
+}

@@ -1,0 +1,14 @@
+[Unit]
+Description=LIVETROPOVHF web server (tropo forecast map)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=livetropo
+WorkingDirectory=/opt/livetropovhf
+ExecStart=/opt/livetropovhf/LIVETROPOVHF --server /etc/livetropovhf/server.json
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target
