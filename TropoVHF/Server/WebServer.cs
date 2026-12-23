@@ -22,9 +22,13 @@ public static class WebServer
         public int Port { get; set; } = 8080;
         public string Title { get; set; } = "Tropo forecast — LIVETROPOVHF";
         public string Home { get; set; } = "JO70";
-        public double LatMin { get; set; } = 44, LatMax { get; set; } = 62, LonMin { get; set; } = -4, LonMax { get; set; } = 32;
+        public double LatMin { get; set; } = 44;
+        public double LatMax { get; set; } = 62;
+        public double LonMin { get; set; } = -4;
+        public double LonMax { get; set; } = 32;
         /// <summary>Riquadri in cui si divide la zona: ognuno ha la sua griglia di al massimo 240 punti (più riquadri = passo più fine).</summary>
-        public int TilesLat { get; set; } = 2, TilesLon { get; set; } = 3;
+        public int TilesLat { get; set; } = 2;
+        public int TilesLon { get; set; } = 3;
         public double[] Freqs { get; set; } = { 144.3, 432.2, 1296.2 };
         public int RefreshMinutes { get; set; } = 60;
         /// <summary>Strati dei radiosondaggi, formato «utc;source;wmo;name;lat;lon;duct_0_3km;base_m_asl;top_m_asl;dM;…» (sounding_layers.csv).</summary>
