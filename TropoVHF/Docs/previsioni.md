@@ -596,6 +596,30 @@ La linguetta «Copertura», accanto a «Propria», colora la mappa con il livell
 - **Taratura**: con un collegamento reale (locatore del corrispondente e livello che ha letto) tutta la mappa si sposta della differenza fra il livello letto e quello calcolato in quel punto.
 - **Clic sulla mappa**: dà livello, punto S, distanza, azimut e perdita di tratta nel punto. Per S/N per modo, strati lungo la tratta e puntamento resta il calcolo completo della linguetta «Propria» (§ 7–12), che usa anche le correzioni locali e l'equazione parabolica: i due valori possono differire di qualche dB.
 
+### Ricezione del corrispondente: MDS, preampli, cavo e rumore (dalla 1.8.1)
+
+La catena di ricezione del corrispondente è la stessa di YAEC: perdite prima del preampli (connettori, relè), preampli in antenna facoltativo (guadagno G e cifra di rumore NF), cavo di discesa, radio. La cifra di rumore della radio si ricava dal suo MDS e dalla banda in cui è misurato: NF = MDS + 174 − 10·log B (di solito 500 Hz). La cifra di rumore del sistema viene dalla formula di Friis (Friis 1944; HP/Agilent Application Note 57-1), F = F1 + (F2 − 1)/G1 + (F3 − 1)/(G1·G2) + …, e la temperatura equivalente è Te = 290·(F − 1) K.
+
+Al rumore del ricevitore si somma il rumore esterno: la temperatura d'antenna (cielo e terreno nei lobi, come i Ta delle tabelle di VE7BQH; 300 K di partenza per una Yagi orizzontale in 2 m) e, se scelto, il rumore artificiale mediano della ITU-R P.372-16, Fam = c − d·log f(MHz) con c = 67,2 (rurale), 72,5 (residenziale), 76,8 (città) e d = 27,7: a 144 MHz circa 1600 K, 5400 K e 14 600 K. Questi valori valgono per un'antenna verticale corta: una Yagi orizzontale di solito ne raccoglie meno, quindi sono una stima prudente.
+
+Il rumore riferito all'antenna nella banda di ascolto, N = −198,6 + 10·log(Tsys) + 10·log B dBm, è l'MDS del sistema. La mappa si può colorare per livelli S all'ingresso della radio (segnale all'antenna più il guadagno della catena) oppure per S/N sul rumore del sistema, un colore ogni 3 o 6 dB. Guadagno d'antenna e catena del corrispondente si cambiano senza ripetere il calcolo; l'altezza dell'antenna invece richiede un nuovo calcolo.
+
+### Spicchi delle direzioni (dalla 1.8.1)
+
+La mappa si calcola lungo direzioni che partono dalla stazione. Con «Auto» si parte da una direzione ogni 5°; poi, per ogni coppia di direzioni vicine, si confrontano i livelli sugli anelli (sotto −150 dBm le differenze non contano): se l'80° percentile delle differenze arriva a 9 dB, oppure l'orizzonte cambia di 2° o più, fra le due si aggiungono direzioni ogni 1°; se arriva a 4 dB, oppure l'orizzonte cambia di 0,7°, si aggiungono ogni 2°. Così il mare aperto resta a 5° e le ombre delle montagne, le coste e i bordi dei condotti si vedono a 1°. Si possono anche scegliere spicchi fissi di 5°, 2° o 1° (1° richiede circa il doppio del tempo di 2°).
+
+### Condotti e strati della previsione (dalla 1.8.1)
+
+Il calcolo di base della mappa è la P.452-18 al 20% del tempo con ΔN e N0 della previsione; il suo termine «condotti e strati» è statistico (latitudine e distanza dalla costa) e non legge la previsione. Per questo, nelle direzioni in cui la previsione propria vede un condotto o uno strato con guadagno di almeno 3 dB, il programma fa in alcuni punti di controllo (ogni R/10 km, almeno 25 km) lo stesso calcolo da punto a punto della linguetta «Propria»: strati lungo la tratta, intrappolamento per la banda scelta, antenne dentro o fuori dal condotto, P.452 con il condotto. Non usa l'equazione parabolica, troppo lenta per centinaia di tratte. Di quel calcolo si prende solo l'effetto di condotti e strati, cioè la perdita prevista meno la sua base senza strati (le basi dei due motori sono diverse e non vanno confrontate fra loro); si aggiunge alla perdita della P.452, interpolato sugli anelli fra i punti di controllo (0 alla stazione). Sulla stessa tratta le due linguette danno quindi lo stesso effetto dei condotti, non per forza lo stesso livello. I calcoli completi sono al massimo 2500 (circa 0,2 s l'uno): oltre, i punti di controllo si diradano e, se non basta, si calcola una direzione su due e le altre prendono la correzione della più vicina.
+
+### Zone in cui l'antenna non si gira mai (dalla 1.8.1)
+
+Si possono indicare fino a 3 settori di azimut, scritti «da-a» in gradi in senso orario (per esempio 20-60, oppure 350-15 a cavallo del nord), in cui l'antenna non viene mai puntata: orizzonte chiuso da una montagna o da palazzi vicini, oppure direzioni che il rotore non raggiunge. In quei settori la mappa non mostra copertura (spicchio grigio tratteggiato) e il clic su un punto lo dice.
+
+Durante il calcolo il programma ricava, per ogni direzione, l'angolo dell'orizzonte visto dalla propria antenna: sul profilo del terreno reale, con la curvatura della Terra a raggio equivalente (k = 4/3), è il massimo di atan((h − h_ant)/d − d/(2·k·R)). Le direzioni con l'orizzonte più alto della soglia scelta (2° di partenza) formano le «chiusure d'orizzonte», elencate dalla più larga. «Proponi dalle chiusure d'orizzonte» mette le tre più larghe nelle zone; si possono correggere a mano e si cambiano senza ripetere il calcolo.
+
+Le zone tolgono dalla mappa solo quello che si lavorerebbe con il lobo principale: un segnale debole può ancora arrivare dai lobi laterali o posteriori, che la copertura non considera.
+
 ## Fonti
 
 1. NOAA/NCEP, Global Forecast System (GFS), modello globale a 0,25°, quattro corse al giorno.

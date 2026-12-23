@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using TropoVHF.Core;
 
@@ -18,9 +18,12 @@ public static class CalcLog
 
     public static string FilePath => Path.Combine(Settings.DataDir, "previsioni-calcoli.log");
 
+    /// <summary>1.8.1: silenzio solo per il flusso asincrono corrente (i calcoli completi a centinaia della copertura).</summary>
+    public static readonly System.Threading.AsyncLocal<bool> Quiet = new();
+
     public static void W(string s)
     {
-        if (!Enabled) return;
+        if (!Enabled || Quiet.Value) return;
         var line = DateTime.UtcNow.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) + "  " + s;
         lock (Lock)
         {

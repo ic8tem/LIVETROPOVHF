@@ -4,6 +4,12 @@ Le versioni 0.x sono beta: compilate dall'autore per prova, non pubblicate come 
 Numerazione: la cifra centrale sale con le funzioni nuove, l'ultima con le sole correzioni.
 Fino alla 0.3.0 il programma si chiamava "Previsione Tropo VHF" (TropoVHF).
 
+## 1.8.1 — 23/12/2026
+- Copertura: fino a 3 zone in cui l'antenna non si gira mai (settori di azimut da-a, es. 20-60 o 350-15), dove la mappa non mostra copertura. «Proponi dalle chiusure d'orizzonte» le ricava dall'angolo dell'orizzonte visto dalla propria antenna (terreno reale, k = 4/3) sopra una soglia scelta (2° di partenza); si cambiano senza ricalcolare. Nel punto cliccato si legge anche l'altezza dell'orizzonte in quella direzione.
+- Copertura, spicchi delle direzioni: automatici (prima ogni 5°, poi 2° o 1° solo dove due direzioni vicine danno livelli molto diversi o un orizzonte diverso: ombre delle montagne, coste, bordi dei condotti) oppure fissi a 5°, 2° o 1°.
+- Copertura, condotti e strati della previsione: dove la previsione li vede lungo una direzione, il livello si corregge con lo stesso calcolo da punto a punto della linguetta «Propria» (strati lungo la tratta, intrappolamento per la banda, antenne dentro o fuori dal condotto), fatto in punti di controllo e interpolato fra loro. Prima la mappa usava solo ΔN e N0 della previsione, e il termine dei condotti della P.452 è statistico. Si può spegnere («Condotti e strati come nella «Propria»»).
+- Copertura, ricezione del corrispondente come in YAEC: perdite prima del preampli, preampli in antenna (guadagno e cifra di rumore), cavo di discesa, MDS della radio con la sua banda e banda di ascolto; cifra di rumore di sistema con la formula di Friis. Rumore esterno: temperatura d'antenna più il rumore artificiale della ITU-R P.372-16 (rurale, residenziale, città). La mappa si può colorare per livelli S all'ingresso della radio oppure per S/N sul rumore del sistema (0 dB = MDS del sistema). I dati del corrispondente si cambiano senza ricalcolare.
+
 ## 1.8.0 — 23/12/2026
 - Previsioni: tolta la beta. La linguetta si chiama «Propria» (senza β) e non c'è più il riquadro «SPERIMENTALE».
 - Nuova linguetta «Copertura»: mappa dei livelli di ricezione previsti attorno alla propria stazione, colorati da S1 a S9 (S9 = −93 dBm, passo 3 dB oppure 6 dB IARU), con raggio da 10 a 1000 km. Terreno reale (Copernicus, TINITALY), mare, montagne e condotti della previsione propria con ITU-R P.452-18; taratura con un rapporto vero; clic sulla mappa per il livello di un punto (manuale delle previsioni, § 14 bis).
