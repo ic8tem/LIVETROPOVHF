@@ -4,6 +4,9 @@ Le versioni 0.x sono beta: compilate dall'autore per prova, non pubblicate come 
 Numerazione: la cifra centrale sale con le funzioni nuove, l'ultima con le sole correzioni.
 Fino alla 0.3.0 il programma si chiamava "Previsione Tropo VHF" (TropoVHF).
 
+## 1.8.1 — in preparazione
+- Copertura: fino a 3 zone in cui l'antenna non si gira mai (settori di azimut da-a, es. 20-60 o 350-15), dove la mappa non mostra copertura. «Proponi dalle chiusure d'orizzonte» le ricava dall'angolo dell'orizzonte visto dalla propria antenna (terreno reale, k = 4/3) sopra una soglia scelta (2° di partenza); si cambiano senza ricalcolare. Nel punto cliccato si legge anche l'altezza dell'orizzonte in quella direzione.
+
 ## 1.8.0 — 23/12/2026
 - Previsioni: tolta la beta. La linguetta si chiama «Propria» (senza β) e non c'è più il riquadro «SPERIMENTALE».
 - Nuova linguetta «Copertura»: mappa dei livelli di ricezione previsti attorno alla propria stazione, colorati da S1 a S9 (S9 = −93 dBm, passo 3 dB oppure 6 dB IARU), con raggio da 10 a 1000 km. Terreno reale (Copernicus, TINITALY), mare, montagne e condotti della previsione propria con ITU-R P.452-18; taratura con un rapporto vero; clic sulla mappa per il livello di un punto (manuale delle previsioni, § 14 bis).

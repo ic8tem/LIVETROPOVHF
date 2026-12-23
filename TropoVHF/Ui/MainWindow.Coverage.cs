@@ -19,7 +19,7 @@ public sealed partial class MainWindow
     CoverageInput _covInput;
     int _covExplainSeq;
     CancellationTokenSource _covCts;
-    TextBlock _covStatus, _covInfo, _covRadiusLbl, _covGtx, _covTime;
+    TextBlock _covStatus, _covInfo, _covRadiusLbl, _covGtx, _covTime, _covHz;
     readonly Dictionary<string, TextBox> _covBox = new();
 
     double CNum(string key, double def)
@@ -31,6 +31,19 @@ public sealed partial class MainWindow
 
     double CovS9 => CNum("cov_s9", -93);
     double CovStep => _st.S.GetInt("cov_step", 3) == 6 ? 6 : 3;
+    double CovHzThr => Math.Clamp(CNum("cov_hz", 2), -2, 30);
+
+    /// <summary>1.8.1: fino a 3 settori in cui l'antenna non si gira mai (impostazioni cov_na1…cov_na3, «da-a» in gradi).</summary>
+    List<(double From, double To)> CovNoAim
+    {
+        get
+        {
+            var l = new List<(double From, double To)>();
+            foreach (var k in new[] { "cov_na1", "cov_na2", "cov_na3" })
+                if (Coverage.TryParseSector(_st.S.Get(k, ""), out var sec)) l.Add(sec);
+            return l;
+        }
+    }
 
     Control BuildCoverageTab()
     {
@@ -45,7 +58,8 @@ public sealed partial class MainWindow
         TextBox Field(string key, string def, double w = 90)
         {
             var t = Pill(_st.S.Get(key, def), w);
-            t.TextChanged += (_, _) => { _st.S.Set(key, (t.Text ?? "").Trim()); _st.Dirty = true; if (key == "cov_s9") _covMap?.InvalidateVisual(); };
+            t.TextChanged += (_, _) => { _st.S.Set(key, (t.Text ?? "").Trim()); _st.Dirty = true; if (key == "cov_s9") _covMap?.InvalidateVisual();
+                                         if (key.StartsWith("cov_na") || key == "cov_hz") { _covMap?.InvalidateVisual(); CovHorizonText(); CovShowInfo(); } };
             _covBox[key] = t;
             return t;
         }
@@ -101,6 +115,25 @@ public sealed partial class MainWindow
         sc.Children.Add(_covTime);
         col.Children.Add(Card(sc, new Thickness(0)));
 
+        // 1.8.1: zone in cui l'antenna non si gira mai (orizzonte chiuso, palazzi, limiti del rotore)
+        var na = new StackPanel { Spacing = 6 };
+        na.Children.Add(TB(L("Zone in cui l'antenna non si gira mai (fino a 3)", "Zones where the antenna is never turned (up to 3)"), 14, _th.Text, true));
+        var naTxt = TB(L("Settori di azimut, da-a in gradi in senso orario (es. 20-60 oppure 350-15): lì la mappa non mostra copertura. Servono dove l'orizzonte è chiuso da montagne o palazzi vicini, o dove il rotore non arriva. «Proponi» li prende dalle chiusure d'orizzonte dell'ultimo calcolo; si cambiano senza ricalcolare.",
+                         "Azimuth sectors, from-to in degrees clockwise (e.g. 20-60 or 350-15): there the map shows no coverage. Use them where the horizon is closed by nearby mountains or buildings, or where the rotator does not reach. «Suggest» takes them from the horizon closures of the last computation; they change without recomputing."), 11, _th.Muted);
+        naTxt.TextWrapping = TextWrapping.Wrap;
+        na.Children.Add(naTxt);
+        na.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { Field("cov_na1", "", 80), Field("cov_na2", "", 80), Field("cov_na3", "", 80) } });
+        na.Children.Add(Row(L("Orizzonte chiuso da, gradi", "Horizon closed from, degrees"), Field("cov_hz", "2", 60)));
+        na.Children.Add(new StackPanel
+        {
+            Orientation = Orientation.Horizontal, Spacing = 8,
+            Children = { OutlineButton(L("Proponi dalle chiusure d'orizzonte", "Suggest from horizon closures"), CovProposeNoAim), OutlineButton(L("Svuota", "Clear"), () => CovSetNoAim(new List<(double, double)>())) }
+        });
+        _covHz = TB("", 11, _th.Sub);
+        _covHz.TextWrapping = TextWrapping.Wrap;
+        na.Children.Add(_covHz);
+        col.Children.Add(Card(na, new Thickness(0)));
+
         var cal = new StackPanel { Spacing = 6 };
         cal.Children.Add(TB(L("Taratura con un rapporto vero (facoltativa)", "Calibration with a real report (optional)"), 14, _th.Text, true));
         var calTxt = TB(L("Un collegamento reale: locatore del corrispondente e livello che ha letto. La mappa si sposta della differenza.", "A real contact: the other station's locator and the level it read. The map shifts by the difference."), 11, _th.Muted);
@@ -129,13 +162,14 @@ public sealed partial class MainWindow
 
         g.Children.Add(new Border { Background = B(_th.Panel), BorderBrush = B(_th.Line), BorderThickness = new Thickness(0, 0, 1, 0), Child = new ScrollViewer { Content = col } });
         _covMap = new MapView(_st, _th) { PreviewSource = "own" };
-        _covPaint = new CoveragePainter { Map = _covMap, Th = _th, Result = () => _covLast, S9 = () => CovS9, Step = () => CovStep };
+        _covPaint = new CoveragePainter { Map = _covMap, Th = _th, Result = () => _covLast, S9 = () => CovS9, Step = () => CovStep, NoAim = () => CovNoAim };
         _covMap.OwnLayer = ctx => _covPaint.DrawLayer(ctx);
         _covMap.OwnOverlay = ctx => _covPaint.DrawOverlay(ctx);
         _covMap.SelectionChanged += CovShowInfo;
         Grid.SetColumn(_covMap, 1);
         g.Children.Add(_covMap);
         CovTimeLabel();
+        CovHorizonText();
         // Claude: prova automatica, solo con LIVETROPOVHF_COV_AUTO=1 (workflow delle schermate su Linux)
         if (Environment.GetEnvironmentVariable("LIVETROPOVHF_COV_AUTO") == "1")
         {
@@ -189,6 +223,9 @@ public sealed partial class MainWindow
                     _covMap?.ShowBox(r.Tx.Lat - dLa, r.Tx.Lat + dLa, r.Tx.Lon - dLo, r.Tx.Lon + dLo);
                     CovCalibrate(LocatorX.TryParse(_st.S.Get("cov_cal_loc", ""), out _) && _st.S.Get("cov_cal_dbm", "") != "", quiet: true);
                     _covMap?.InvalidateVisual();
+                    CovHorizonText();
+                    // Claude: nella prova automatica su Linux si provano anche le zone proposte dalle chiusure d'orizzonte
+                    if (Environment.GetEnvironmentVariable("LIVETROPOVHF_COV_AUTO") == "1") CovProposeNoAim();
                     CovShowInfo();
                 });
                 CovSetStatus(L("Copertura calcolata", "Coverage computed") + $": {r.RadiusKm:0} km, {r.Az.Length} " + L("direzioni", "bearings") + $", EIRP {r.EirpDbm:0.0} dBm, " +
@@ -227,7 +264,15 @@ public sealed partial class MainWindow
         if (!(_covMap?.Probe is LatLon p)) { _covInfo.Text = L("Clicca un punto della mappa per il livello previsto lì.", "Click a point on the map for its predicted level."); return; }
         double v = r.At(p), d = Geo.DistKm(r.Tx, p), az = Geo.Azimuth(r.Tx, p);
         int u = Coverage.SUnit(v, CovS9, CovStep);
-        _covInfo.Text = $"{LocatorX.From(p, 6)} · {d:0} km · az {az:0}°\n" +
+        string hz = r.HorizonDeg == null ? "" : " · " + L("orizzonte", "horizon") + $" {r.HorizonDeg[(int)Math.Round(az / (360.0 / r.HorizonDeg.Length)) % r.HorizonDeg.Length]:+0.0;−0.0}°";
+        if (Coverage.InAny(az, CovNoAim))
+        {
+            _covInfo.Text = $"{LocatorX.From(p, 6)} · {d:0} km · az {az:0}°{hz}\n" +
+                L("Zona in cui l'antenna non si gira mai: qui la mappa non mostra copertura. Svuota la zona per vederla.", "Zone where the antenna is never turned: the map shows no coverage here. Clear the zone to see it.");
+            ++_covExplainSeq;
+            return;
+        }
+        _covInfo.Text = $"{LocatorX.From(p, 6)} · {d:0} km · az {az:0}°{hz}\n" +
             (double.IsNaN(v) ? L("Fuori dal raggio calcolato.", "Outside the computed radius.")
              : $"{v:0.0} dBm · " + (u >= 1 ? $"S{u}" : L("sotto S1", "below S1")) + "\n" +
                $"EIRP {r.EirpDbm:0.0} dBm · " + L("perdita di tratta", "path loss") + $" {r.EirpDbm - (v - r.CalibDb) + CNum("cov_rx_gain", 12) - CNum("cov_rx_cable", 1):0.0} dB" +
@@ -266,5 +311,44 @@ public sealed partial class MainWindow
         CalcLog.W($"riquadro {la1:0.##}–{la2:0.##} N, {lo1:0.##}–{lo2:0.##} E");
         CovSetStatus(L("Scarico la previsione sul cerchio della copertura…", "Downloading the forecast over the coverage circle…"));
         await _own.UpdateAsync(FcHttp, la1, la2, lo1, lo2, () => { CovSetStatus(_own.Status); Dispatcher.UIThread.Post(() => _fcMap?.InvalidateVisual()); }, ct);
+    }
+
+    /// <summary>1.8.1: chiusure d'orizzonte dell'ultimo calcolo, sotto le zone «mai puntata».</summary>
+    void CovHorizonText()
+    {
+        if (_covHz == null) return;
+        var r = _covLast;
+        if (r?.HorizonDeg == null) { _covHz.Text = L("Le chiusure d'orizzonte si vedono dopo il calcolo.", "Horizon closures are shown after the computation."); return; }
+        double thr = CovHzThr;
+        int im = Array.IndexOf(r.HorizonDeg, r.HorizonDeg.Max());
+        var cl = Coverage.Closures(r, thr);
+        string top = L("orizzonte più alto", "highest horizon") + $" {r.HorizonDeg[im]:+0.0;−0.0}° " + L("a", "at") + $" {r.Az[im]:0}°";
+        _covHz.Text = cl.Count == 0
+            ? L($"Orizzonte aperto: nessuna direzione chiusa da {thr:0.#}° in su", $"Open horizon: no bearing closed from {thr:0.#}° up") + $" ({top})."
+            : L($"Chiuso da {thr:0.#}° in su: ", $"Closed from {thr:0.#}° up: ") + string.Join(", ", cl.Select(c => $"{c.From:0}–{c.To:0}° (max {c.MaxDeg:0.0}°)")) + $" · {top}.";
+    }
+
+    void CovSetNoAim(List<(double From, double To)> secs)
+    {
+        string[] keys = { "cov_na1", "cov_na2", "cov_na3" };
+        for (int i = 0; i < 3; i++)
+        {
+            string v = i < secs.Count ? Coverage.SectorText(secs[i]) : "";
+            _st.S.Set(keys[i], v);
+            if (_covBox.TryGetValue(keys[i], out var tb)) tb.Text = v;
+        }
+        _st.Dirty = true;
+        _covMap?.InvalidateVisual();
+        CovShowInfo();
+    }
+
+    void CovProposeNoAim()
+    {
+        if (_covLast?.HorizonDeg == null) { CovSetStatus(L("Prima calcola la copertura: le chiusure d'orizzonte vengono dal calcolo.", "Compute the coverage first: the horizon closures come from the computation.")); return; }
+        double thr = CovHzThr;
+        var cl = Coverage.Closures(_covLast, thr).Where(c => (c.To - c.From + 360) % 360 > 0.5).Take(3).Select(c => (c.From, c.To)).ToList();
+        if (cl.Count == 0) { CovSetStatus(L($"Nessuna direzione con l'orizzonte chiuso da {thr:0.#}° in su: abbassa la soglia o scrivi le zone a mano.", $"No bearing with the horizon closed from {thr:0.#}° up: lower the threshold or type the zones by hand.")); return; }
+        CovSetNoAim(cl);
+        CovSetStatus(L("Zone proposte dalle chiusure d'orizzonte: ", "Zones suggested from the horizon closures: ") + string.Join(", ", cl.Select(c => $"{c.From:0}–{c.To:0}°")) + L(". Si possono correggere a mano.", ". They can be corrected by hand."));
     }
 }

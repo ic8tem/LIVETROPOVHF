@@ -596,6 +596,14 @@ La linguetta «Copertura», accanto a «Propria», colora la mappa con il livell
 - **Taratura**: con un collegamento reale (locatore del corrispondente e livello che ha letto) tutta la mappa si sposta della differenza fra il livello letto e quello calcolato in quel punto.
 - **Clic sulla mappa**: dà livello, punto S, distanza, azimut e perdita di tratta nel punto. Per S/N per modo, strati lungo la tratta e puntamento resta il calcolo completo della linguetta «Propria» (§ 7–12), che usa anche le correzioni locali e l'equazione parabolica: i due valori possono differire di qualche dB.
 
+### Zone in cui l'antenna non si gira mai (dalla 1.8.1)
+
+Si possono indicare fino a 3 settori di azimut, scritti «da-a» in gradi in senso orario (per esempio 20-60, oppure 350-15 a cavallo del nord), in cui l'antenna non viene mai puntata: orizzonte chiuso da una montagna o da palazzi vicini, oppure direzioni che il rotore non raggiunge. In quei settori la mappa non mostra copertura (spicchio grigio tratteggiato) e il clic su un punto lo dice.
+
+Durante il calcolo il programma ricava, per ogni direzione, l'angolo dell'orizzonte visto dalla propria antenna: sul profilo del terreno reale, con la curvatura della Terra a raggio equivalente (k = 4/3), è il massimo di atan((h − h_ant)/d − d/(2·k·R)). Le direzioni con l'orizzonte più alto della soglia scelta (2° di partenza) formano le «chiusure d'orizzonte», elencate dalla più larga. «Proponi dalle chiusure d'orizzonte» mette le tre più larghe nelle zone; si possono correggere a mano e si cambiano senza ripetere il calcolo.
+
+Le zone tolgono dalla mappa solo quello che si lavorerebbe con il lobo principale: un segnale debole può ancora arrivare dai lobi laterali o posteriori, che la copertura non considera.
+
 ## Fonti
 
 1. NOAA/NCEP, Global Forecast System (GFS), modello globale a 0,25°, quattro corse al giorno.

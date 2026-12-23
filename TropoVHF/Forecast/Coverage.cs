@@ -23,6 +23,7 @@ public sealed class CoverageInput
     public DateTime Utc;
     public bool UseForecast = true;     // ΔN e N0 dalla previsione (condotti previsti); spento = valori medi
     public int Azimuths = 180;          // una direzione ogni 2°
+    public double KFactor = 4.0 / 3.0;  // raggio terrestre equivalente per l'angolo d'orizzonte
 }
 
 public sealed class CoverageResult
@@ -39,6 +40,7 @@ public sealed class CoverageResult
     public int DemMissing;
     public int ForecastPoints;          // punti della previsione propria usati (0 = valori medi)
     public double Seconds;
+    public double[] HorizonDeg;         // 1.8.1: angolo dell'orizzonte visto dalla mia antenna in ogni direzione (gradi, + = chiuso)
 
     /// <summary>Livello nel punto p (interpolato fra le direzioni e gli anelli vicini), NaN fuori dal raggio.</summary>
     public double At(LatLon p)
@@ -78,7 +80,7 @@ public static class Coverage
             Tx = a.Tx, RadiusKm = R, FreqMHz = a.FreqMHz, StepKm = ring, Utc = a.Utc,
             Az = Enumerable.Range(0, nAz).Select(i => i * 360.0 / nAz).ToArray(),
             Dist = Enumerable.Range(1, nRing).Select(j => j * ring).ToArray(),
-            Dbm = new float[nAz, nRing], Ground = new double[nAz, nRing], Sea = new bool[nAz, nRing]
+            Dbm = new float[nAz, nRing], Ground = new double[nAz, nRing], Sea = new bool[nAz, nRing], HorizonDeg = new double[nAz]
         };
         res.EirpDbm = 10 * Math.Log10(Math.Max(0.001, a.PowerW) * 1000) - a.TxCableDb + a.TxGainDbi;
         double rxGain = a.RxGainDbi - a.RxCableDb;
@@ -98,6 +100,17 @@ public static class Coverage
             var (hh, ok) = await srtm.Heights(pts, ct);
             var h = new double[nPts]; var sea = new bool[nPts];
             for (int k = 0; k < nPts; k++) { h[k] = double.IsNaN(hh[k]) || !ok[k] ? 0 : Math.Max(0, hh[k]); sea[k] = h[k] <= 0.5; }
+            // 1.8.1: angolo dell'orizzonte dalla mia antenna (curvatura con k = 4/3), per trovare le chiusure
+            {
+                double hTx = h[0] + Math.Max(0.5, a.TxAglM), best = -90, reff = a.KFactor * 6371000.0;
+                for (int k = 1; k < nPts; k++)
+                {
+                    double dm = dist[k] * 1000;
+                    double e = Math.Atan((h[k] - hTx) / dm - dm / (2 * reff)) * 180 / Math.PI;
+                    if (e > best) best = e;
+                }
+                res.HorizonDeg[i] = best;
+            }
             // previsione lungo la direzione: ΔN del primo km e Ns ogni 25 km
             var dnAt = new List<(double d, double dn, double ns)>();
             if (a.UseForecast && own != null && own.HasData)
@@ -151,6 +164,61 @@ public static class Coverage
     }
 
     /// <summary>Scomposizione di P.452-18 fino a un punto (stessi dati della mappa): per il riquadro del punto scelto.</summary>
+    static double Norm(double az) { az %= 360; return az < 0 ? az + 360 : az; }
+
+    /// <summary>1.8.1: vero se l'azimut cade nel settore da→a (senso orario, anche a cavallo del nord, es. 350→20).</summary>
+    public static bool InSector(double az, double from, double to)
+    {
+        az = Norm(az); from = Norm(from); to = Norm(to);
+        return from <= to ? az >= from && az <= to : az >= from || az <= to;
+    }
+
+    public static bool InAny(double az, IReadOnlyList<(double From, double To)> secs)
+    {
+        if (secs == null) return false;
+        foreach (var s in secs) if (InSector(az, s.From, s.To)) return true;
+        return false;
+    }
+
+    /// <summary>Settore scritto come «20-60», «20–60» o «350-10» (gradi, senso orario). Vuoto = nessun settore.</summary>
+    public static bool TryParseSector(string s, out (double From, double To) sec)
+    {
+        sec = default;
+        s = (s ?? "").Trim().Replace('–', '-').Replace('—', '-').Replace('/', '-').Replace(',', '.').Replace("°", "").Replace(" ", "");
+        var parts = s.Split('-');
+        if (parts.Length != 2) return false;
+        if (!double.TryParse(parts[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var f) ||
+            !double.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var t)) return false;
+        if (f < 0 || f > 360 || t < 0 || t > 360 || Math.Abs(f - t) < 0.5) return false;
+        sec = (Norm(f), Norm(t));
+        return true;
+    }
+
+    public static string SectorText((double From, double To) s) => $"{s.From:0}-{s.To:0}";
+
+    /// <summary>Chiusure d'orizzonte: tratti continui di direzioni con l'orizzonte alto almeno «thr» gradi, dal più largo.</summary>
+    public static List<(double From, double To, double MaxDeg)> Closures(CoverageResult r, double thr)
+    {
+        var res = new List<(double, double, double)>();
+        if (r?.HorizonDeg == null) return res;
+        int n = r.HorizonDeg.Length; double da = 360.0 / n;
+        var b = r.HorizonDeg.Select(x => x >= thr).ToArray();
+        if (b.All(x => !x)) return res;
+        if (b.All(x => x)) { res.Add((0, 360, r.HorizonDeg.Max())); return res; }
+        int start = Array.FindIndex(b, x => !x);         // si parte da una direzione aperta: i tratti non si spezzano sul nord
+        for (int k = 1; k <= n; k++)
+        {
+            int i = (start + k) % n;
+            if (!b[i]) continue;
+            int j = i, len = 0; double mx = -90;
+            while (b[j % n] && len < n) { mx = Math.Max(mx, r.HorizonDeg[j % n]); j++; len++; }
+            double f = Math.Floor(Norm(r.Az[i] - da / 2)), t = Math.Ceiling(Norm(r.Az[(j - 1) % n] + da / 2));
+            res.Add((f, t >= 360 ? 360 : t, mx));
+            k += len - 1;
+        }
+        return res.OrderByDescending(c => Norm(c.Item2 - c.Item1)).ToList();
+    }
+
     public static async Task<(P452Out o, double dN, double n0, int n)> Explain(CoverageInput a, LatLon p, Srtm srtm, OwnForecast own, CancellationToken ct)
     {
         double D = Geo.DistKm(a.Tx, p), az = Geo.Azimuth(a.Tx, p);

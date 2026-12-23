@@ -1333,6 +1333,8 @@ public sealed class CoveragePainter
     public Func<CoverageResult> Result;
     public Func<double> S9 = () => -93, Step = () => 3;
     public Func<double> Opacity = () => 0.62;
+    /// <summary>1.8.1: settori in cui l'antenna non si gira mai (fino a 3): niente copertura, tratteggio grigio.</summary>
+    public Func<IReadOnlyList<(double From, double To)>> NoAim = () => null;
 
     /// <summary>Colori da S1 (blu) a S9 (giallo): scala sequenziale, si distinguono anche per chiarezza.</summary>
     public static readonly Color[] Cols =
@@ -1348,7 +1350,9 @@ public sealed class CoveragePainter
         var r = Result?.Invoke();
         if (r == null || Map == null) return;
         double s9 = S9(), st = Step();
-        var key = string.Join("|", r.GetHashCode(), r.CalibDb.ToString("0.0"), s9, st, Map.Proj.Key, Map.Bounds.Width.ToString("0"), Map.Bounds.Height.ToString("0"));
+        var na = NoAim?.Invoke();
+        var key = string.Join("|", r.GetHashCode(), r.CalibDb.ToString("0.0"), s9, st, Map.Proj.Key, Map.Bounds.Width.ToString("0"), Map.Bounds.Height.ToString("0"),
+                              na == null ? "" : string.Join(";", na.Select(Coverage.SectorText)));
         if (key != _key || _geo == null)
         {
             _key = key;
@@ -1360,6 +1364,7 @@ public sealed class CoveragePainter
                 for (int i = 0; i < nAz; i++)
                     for (int j = 0; j < nR; j++)
                     {
+                        if (Coverage.InAny(r.Az[i], na)) break;      // antenna mai puntata qui
                         double v = r.Dbm[i, j];
                         if (double.IsNaN(v)) continue;
                         int k = Coverage.SUnit(v + r.CalibDb, s9, st);
@@ -1384,6 +1389,40 @@ public sealed class CoveragePainter
                 var c = Cols[k];
                 ctx.DrawGeometry(new SolidColorBrush(Color.FromArgb(al, c.R, c.G, c.B)), null, _geo[k]);
             }
+        if (na != null) DrawNoAim(ctx, r, na);
+    }
+
+    /// <summary>Settori «mai puntata»: spicchio scuro con righe radiali ogni 4° e bordo tratteggiato.</summary>
+    void DrawNoAim(DrawingContext ctx, CoverageResult r, IReadOnlyList<(double From, double To)> na)
+    {
+        var fill = new SolidColorBrush(Color.FromArgb(95, 40, 44, 54));
+        var hatch = new Pen(new SolidColorBrush(Color.FromArgb(120, 70, 76, 90)), 1);
+        var edge = new Pen(new SolidColorBrush(Color.FromArgb(200, 60, 66, 80)), 1.4, new DashStyle(new double[] { 5, 3 }, 0));
+        foreach (var (f, t) in na)
+        {
+            double w = t >= f ? t - f : t + 360 - f;
+            if (w <= 0) continue;
+            var g = new StreamGeometry();
+            using (var c = g.Open())
+            {
+                if (!Map.Screen(r.Tx, out var p0)) continue;
+                c.BeginFigure(p0, true);
+                int n = Math.Max(2, (int)Math.Ceiling(w / 2));
+                for (int k = 0; k <= n; k++)
+                    if (Map.Screen(Geo.Destination(r.Tx, f + w * k / n, r.RadiusKm), out var pk)) c.LineTo(pk);
+                c.EndFigure(true);
+            }
+            ctx.DrawGeometry(fill, edge, g);
+            for (double az = f + 2; az < f + w - 1; az += 4)
+                if (Map.Screen(Geo.Destination(r.Tx, az, r.RadiusKm * 0.08), out var a0) && Map.Screen(Geo.Destination(r.Tx, az, r.RadiusKm), out var a1))
+                    ctx.DrawLine(hatch, a0, a1);
+            if (Map.Screen(Geo.Destination(r.Tx, f + w / 2, r.RadiusKm * 0.6), out var pl))
+            {
+                var ft = T(Ui.Lang.Tr("antenna mai puntata", "antenna never aimed") + $" {f:0}–{t:0}°", 10.5, Colors.White, true);
+                ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(200, 30, 34, 42)), null, new Rect(pl.X - ft.Width / 2 - 5, pl.Y - ft.Height / 2 - 2, ft.Width + 10, ft.Height + 4), 4, 4);
+                ctx.DrawText(ft, new Point(pl.X - ft.Width / 2, pl.Y - ft.Height / 2));
+            }
+        }
     }
 
     static FormattedText T(string s, double size, Color c, bool bold = false) =>
@@ -1412,7 +1451,9 @@ public sealed class CoveragePainter
         if (Map.Probe is LatLon p && Map.Screen(p, out var ps))
         {
             double v = r.At(p);
-            string s = double.IsNaN(v) ? Ui.Lang.Tr("fuori dal raggio", "outside the radius")
+            bool never = Coverage.InAny(Geo.Azimuth(r.Tx, p), NoAim?.Invoke());
+            string s = never ? Ui.Lang.Tr("antenna mai puntata qui", "antenna never aimed here")
+                : double.IsNaN(v) ? Ui.Lang.Tr("fuori dal raggio", "outside the radius")
                 : $"{v:0} dBm · {(Coverage.SUnit(v, s9, st) is int u && u >= 1 ? "S" + u : Ui.Lang.Tr("sotto S1", "below S1"))} · {Geo.DistKm(r.Tx, p):0} km";
             var ft = T(s, 12, Colors.White, true);
             var bx = new Rect(ps.X + 14, ps.Y - 26, ft.Width + 12, ft.Height + 6);
