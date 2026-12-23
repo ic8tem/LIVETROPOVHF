@@ -18,7 +18,7 @@ LIVETROPOVHF puts on one map the tropo forecast and what is really happening on 
 - **Locators** – always 6 characters: CALL3.TXT, manual entries, layered files, automatic corrections from DM4X/RBN, MMMonVHF updates and G7VRD as last source.
 - **Own forecast (experimental, 1.2.0)** – gain map computed from GFS vertical profiles (Bean & Dutton, Kerr), signal prediction between two stations over Copernicus GLO-30 terrain (SRTM1 before 1.3.2) (diffraction, troposcatter, ducts, ITU-R P.372 noise), optional gain contours, isobars and inversion lines. Also in the Windows 7 build from 1.2.3.
 - **Tabs (five groups)** – Map; Forecasts (own β, Hepburn, F5LEN); GRAVES; Data & sources; Guides. Older list: Map, Hepburn, F5LEN, Forecast (experimental), GRAVES, Suspicious reports (self-learning), Data collection, three technical manuals with sources.
-- **Portable** – everything next to the program (LIVETROPOVHF.ini, LIVETROPOVHF.db, Dati\\): no registry, no AppData. Interface in 36 languages.
+- **Portable** – everything next to the program (LIVETROPOVHF.ini, LIVETROPOVHF.db, Dati\\): no registry, no AppData. Interface in 38 languages.
 
 ## Download / Scarica
 Get the latest version from **[Releases](../../releases/latest)**:
