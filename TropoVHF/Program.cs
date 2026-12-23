@@ -1,4 +1,4 @@
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Themes.Fluent;
@@ -79,7 +79,8 @@ public static class Program
         int pf = Array.IndexOf(args, "--prova-fonti");
         if (pf >= 0) { Environment.ExitCode = Forecast.SourceTest.Run(pf + 1 < args.Length ? args[pf + 1] : "prova-fonti.txt"); return; }
         int pv = Array.IndexOf(args, "--valida");
-        if (pv >= 0 && pv + 2 < args.Length) { Environment.ExitCode = Forecast.Validation.Run(args[pv + 1], args[pv + 2]); return; }
+        // 1.8.1: terzo argomento facoltativo = file di controllo con date proprie (idea di OK1CDJ, segnalazione n. 3)
+        if (pv >= 0 && pv + 2 < args.Length) { Environment.ExitCode = Forecast.Validation.Run(args[pv + 1], args[pv + 2], pv + 3 < args.Length && !args[pv + 3].StartsWith("--") ? args[pv + 3] : null); return; }
         // 1.4 — una sola copia aperta: la seconda porta in primo piano la prima e si chiude
         if (!Core.SingleInstance.Acquire(args)) return;
         try

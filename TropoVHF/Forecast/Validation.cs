@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using TropoVHF.Core;
 
@@ -12,25 +12,60 @@ namespace TropoVHF.Forecast;
 /// </summary>
 public static class Validation
 {
-    sealed class Qso { public DateTime Utc; public LatLon A, B; public string LA = "", LB = "", Cat = ""; public double Km, Freq, Snr = double.NaN; }
-    sealed class Res { public double Mean = double.NaN, Frac10 = double.NaN, Max = double.NaN, Stab = double.NaN; public int Subs, Sci, N; }
-
-    public static int Run(string inFile, string outFile)
+    sealed class Qso
     {
-        var sb = new StringBuilder();
-        void W(string s) { sb.AppendLine(s); Console.WriteLine(s); try { File.WriteAllText(outFile, sb.ToString()); } catch { } }
-        var ci = CultureInfo.InvariantCulture;
+        public DateTime Utc; public LatLon A, B; public string LA = "", LB = "", Cat = ""; public double Km, Freq, Snr = double.NaN;
+        // 1.8.1: altezze dell'antenna dal suolo e sul mare alle due estremità, se il file le ha (colonne con nome nell'intestazione)
+        public double AglA = double.NaN, AslA = double.NaN, AglB = double.NaN, AslB = double.NaN;
+        public bool HasHeights => !double.IsNaN(AglA) || !double.IsNaN(AslA) || !double.IsNaN(AglB) || !double.IsNaN(AslB);
+    }
+
+    /// <summary>
+    /// Lettura del file: «ora;locatore A;locatore B;MHz;categoria;snr» e, dalla 1.8.1, colonne in più con il nome nella riga
+    /// d'intestazione che comincia con «#» (agl_A, asl_A, agl_B, asl_B in metri), come nei file di OK1CDJ.
+    /// </summary>
+    static List<Qso> ReadFile(string file, CultureInfo ci)
+    {
         var qs = new List<Qso>();
-        foreach (var line in File.ReadAllLines(inFile))
+        int iAglA = -1, iAslA = -1, iAglB = -1, iAslB = -1;
+        foreach (var line in File.ReadAllLines(file))
         {
-            if (line.StartsWith("#") || line.Trim() == "") continue;
+            if (line.StartsWith("#"))
+            {
+                if (line.Contains("locator_A") || line.Contains("locatore"))
+                {
+                    var h = line.TrimStart('#', ' ').Split(';').Select(x => x.Trim().Split(' ', '(')[0].ToLowerInvariant()).ToList();
+                    iAglA = h.IndexOf("agl_a"); iAslA = h.IndexOf("asl_a"); iAglB = h.IndexOf("agl_b"); iAslB = h.IndexOf("asl_b");
+                }
+                continue;
+            }
+            if (line.Trim() == "") continue;
             var p = line.Split(';');
             if (p.Length < 5) continue;
             if (!DateTime.TryParse(p[0], ci, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var t)) continue;
             if (!LocatorX.TryParse(p[1], out var a) || !LocatorX.TryParse(p[2], out var b)) continue;
-            qs.Add(new Qso { Utc = DateTime.SpecifyKind(t, DateTimeKind.Utc), A = a, B = b, LA = p[1], LB = p[2], Freq = double.Parse(p[3], ci), Cat = p[4].Trim(), Km = Geo.DistKm(a, b), Snr = p.Length > 5 && double.TryParse(p[5], NumberStyles.Float, ci, out var sn) ? sn : double.NaN });
+            double Col(int i) => i >= 0 && i < p.Length && double.TryParse(p[i].Trim(), NumberStyles.Float, ci, out var v) && v > -100 && v < 9000 ? v : double.NaN;
+            qs.Add(new Qso
+            {
+                Utc = DateTime.SpecifyKind(t, DateTimeKind.Utc), A = a, B = b, LA = p[1], LB = p[2], Freq = double.Parse(p[3], ci), Cat = p[4].Trim(), Km = Geo.DistKm(a, b),
+                Snr = p.Length > 5 && double.TryParse(p[5], NumberStyles.Float, ci, out var sn) ? sn : double.NaN,
+                AglA = Col(iAglA), AslA = Col(iAslA), AglB = Col(iAglB), AslB = Col(iAslB)
+            });
         }
-        W($"VALIDAZIONE su {qs.Count} collegamenti da {inFile}");
+        return qs;
+    }
+    sealed class Res { public double Mean = double.NaN, Frac10 = double.NaN, Max = double.NaN, Stab = double.NaN; public int Subs, Sci, N; }
+
+    public static int Run(string inFile, string outFile, string ctrlFile = null)
+    {
+        var sb = new StringBuilder();
+        void W(string s) { sb.AppendLine(s); Console.WriteLine(s); try { File.WriteAllText(outFile, sb.ToString()); } catch { } }
+        var ci = CultureInfo.InvariantCulture;
+        var qs = ReadFile(inFile, ci);
+        var qc = ctrlFile != null && File.Exists(ctrlFile) ? ReadFile(ctrlFile, ci) : null;
+        W($"VALIDAZIONE su {qs.Count} collegamenti da {Path.GetFileName(inFile)} — LIVETROPOVHF {Core.ErrorLog.Version}");
+        if (qs.Any(q => q.HasHeights)) W($"altezze d'antenna nel file: {qs.Count(q => !double.IsNaN(q.AslA) || !double.IsNaN(q.AglA))} collegamenti per l'estremità A, {qs.Count(q => !double.IsNaN(q.AslB) || !double.IsNaN(q.AglB))} per la B");
+        if (qc != null) W($"controllo con date proprie: {qc.Count} collegamenti da {Path.GetFileName(ctrlFile)}");
         if (qs.Count == 0) { File.WriteAllText(outFile, sb.ToString()); return 1; }
         var d0 = qs.Min(q => q.Utc).Date; var d1 = qs.Max(q => q.Utc).Date;
         double la1 = qs.Min(q => Math.Min(q.A.Lat, q.B.Lat)) - 0.5, la2 = qs.Max(q => Math.Max(q.A.Lat, q.B.Lat)) + 0.5;
@@ -40,6 +75,14 @@ public static class Validation
         var ev = new HistCase { Name = $"evento {d0:dd/MM/yyyy}–{d1:dd/MM/yyyy}", StartUtc = DateTime.SpecifyKind(d0, DateTimeKind.Utc), Days = days, LatMin = la1, LatMax = la2, LonMin = lo1, LonMax = lo2 };
         var ct = new HistCase { Name = $"confronto +{shift} giorni", StartUtc = ev.StartUtc.AddDays(shift), Days = days, LatMin = la1, LatMax = la2, LonMin = lo1, LonMax = lo2 };
         W($"riquadro {la1:0.0}–{la2:0.0} N, {lo1:0.0}–{lo2:0.0} E; evento {days} giorni dal {d0:dd/MM/yyyy}; confronto stesse tratte e ore {shift} giorni dopo");
+        HistCase cfc = null;
+        if (qc != null && qc.Count > 0)
+        {
+            var c0 = qc.Min(q => q.Utc).Date; var c1 = qc.Max(q => q.Utc).Date;
+            cfc = new HistCase { Name = $"controllo {c0:dd/MM/yyyy}–{c1:dd/MM/yyyy}", StartUtc = DateTime.SpecifyKind(c0, DateTimeKind.Utc), Days = (int)(c1 - c0).TotalDays + 1,
+                                 LatMin = qc.Min(q => Math.Min(q.A.Lat, q.B.Lat)) - 0.5, LatMax = qc.Max(q => Math.Max(q.A.Lat, q.B.Lat)) + 0.5,
+                                 LonMin = qc.Min(q => Math.Min(q.A.Lon, q.B.Lon)) - 0.5, LonMax = qc.Max(q => Math.Max(q.A.Lon, q.B.Lon)) + 0.5 };
+        }
 
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(180) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd("LIVETROPOVHF-validazione/1.3");
@@ -53,8 +96,15 @@ public static class Validation
         }
         // base 1.3.1: le novità della 1.3.2 spente, si accendono una alla volta più sotto
         Refractivity.UseDuctCeiling = false; Refractivity.UseHighPressure = false; Refractivity.UseSeaAir = false; Refractivity.UseMixScatter = false; Refractivity.UseCrplNormal = false; Refractivity.UseItuSuper = false; Refractivity.UseDeepWx = false; Refractivity.UseDuctStat = false;
-        var gEv = Load(ev); var gCt = Load(ct);
-        if (gEv == null) { File.WriteAllText(outFile, sb.ToString()); return 2; }
+        // 1.8.1 (PR n. 2 di OK1CDJ): con LIVETROPOVHF_VALIDA_SOLO_PREDEFINITA=1 si provano solo le configurazioni «predefinita»;
+        // in quel caso le griglie si leggono subito con le regole giuste e non con quelle della 1.3.1
+        bool soloPred = Environment.GetEnvironmentVariable("LIVETROPOVHF_VALIDA_SOLO_PREDEFINITA") == "1";
+        OwnForecast gEv = null, gCt = null, gCf = null;
+        if (!soloPred)
+        {
+            gEv = Load(ev); gCt = Load(ct); if (cfc != null) gCf = Load(cfc);
+            if (gEv == null) { File.WriteAllText(outFile, sb.ToString()); return 2; }
+        }
 
         Res Path(OwnForecast g, Qso q, DateTime t)
         {
@@ -90,13 +140,17 @@ public static class Validation
             ("1.3.2: + condotti cercati solo sotto 2500 m", true, true, true, false, 2, true),
             ("1.3.2 alternativa: + profilo normale CRPL con Ns locale", true, true, true, false, 3, true),
             ("1.3.2 stima aggressiva: soglia classica di super-rifrazione 79 N/km, k ≈ 2 (senza CRPL)", true, true, true, false, 4, true),
-            ("1.3.2 prudente (configurazione predefinita)", true, true, true, true, 5, true),
+            ("1.3.2 prudente (configurazione predefinita fino alla 1.5)", true, true, true, true, 5, true),
             ("1.7.0: + probabilità di condotto dai radiosondaggi (+4 / −2 dB)", true, true, true, true, 5, false),
             ("1.7.0 forte: probabilità di condotto (+6 / −3 dB)", true, true, true, false, 5, false),
             ("1.7.0 solo in più: probabilità di condotto (+4 / 0 dB)", true, true, true, false, 5, false),
             ("1.7.0 sopraelevato: probabilità di condotto sopraelevato (+4 / −2 dB)", true, true, true, false, 5, false),
             ("1.7.0 sopraelevato forte: probabilità di condotto sopraelevato (+6 / −3 dB)", true, true, true, false, 5, false),
+            // 1.8.1: le regole del programma di oggi (con il meteo approfondito della 1.6.0, che prima il validatore lasciava spento)
+            ("1.8 attuale (configurazione predefinita del programma)", true, true, true, true, 5, true),
         };
+        if (soloPred) configs = configs.Where(c => c.name.Contains("predefinita")).ToArray();
+        bool anyOk = false;
         foreach (var cf in configs)
         {
             Refractivity.UseSoftDuct = cf.soft; Refractivity.UseCorrections = cf.corr; Refractivity.UsePersistence = cf.pers;
@@ -108,7 +162,24 @@ public static class Validation
             Refractivity.DuctStatMaxDb = cf.name.Contains("forte") ? 6 : 4;
             Refractivity.DuctStatMinDb = cf.name.Contains("forte") ? 3 : cf.name.Contains("solo in più") ? 0 : 2;
             Refractivity.DuctStatElev = cf.name.Contains("sopraelevato");
-            if (cf.reload) { gEv = Load(ev) ?? gEv; gCt = Load(ct) ?? gCt; }
+            Refractivity.UseDeepWx = cf.name.StartsWith("1.8");
+            if (cf.reload || gEv == null)
+            {
+                // 1.8.1 (segnalazione n. 1 di OK1CDJ): se una griglia non si rilegge, non si tengono quelle della configurazione prima
+                // sotto l'intestazione nuova: la configurazione si salta e lo si dice
+                var e2 = Load(ev); var c2 = Load(ct); var f2 = cfc != null ? Load(cfc) : null;
+                if (e2 == null || c2 == null || (cfc != null && f2 == null))
+                {
+                    W(""); W($"===== {cf.name} =====");
+                    W("   SALTATA: " + (e2 == null ? "la griglia dell'evento" : c2 == null ? "la griglia del confronto +" + shift + " giorni" : "la griglia del controllo") +
+                      " non si è riletta (limite di Open-Meteo?); i risultati con le griglie di prima non sarebbero di questa configurazione");
+                    gEv = e2 ?? gEv; gCt = c2 ?? gCt; gCf = f2 ?? gCf;
+                    if (e2 == null) gEv = null;
+                    continue;
+                }
+                gEv = e2; gCt = c2; gCf = f2;
+            }
+            anyOk = true;
             bool corr = cf.detail;
             W("");
             W($"===== {cf.name} =====");
@@ -175,6 +246,20 @@ public static class Validation
                 foreach (var x in e.OrderBy(x => x.r.Mean).Take(12))
                     W(string.Format(ci, "      {0:dd/MM HH:mm} {1}–{2} {3:0} km: medio {4:0.0} dB, massimo {5:0.0} dB", x.q.Utc, x.q.LA, x.q.LB, x.q.Km, x.r.Mean, x.r.Max));
             }
+            // 1.8.1 — controllo con date proprie (OK1CDJ): tratte di un altro giorno con esito noto (per esempio la stessa gara
+            // un altro anno, senza apertura) invece delle stesse tratte 14 giorni dopo, di cui non si sa com'erano
+            if (qc != null && gCf != null)
+                foreach (var cat in qs.Select(q => q.Cat).Distinct().OrderByDescending(c => c == "tropo"))
+                {
+                    var e = qs.Where(q => q.Cat == cat).Select(q => Path(gEv, q, q.Utc).Mean).Where(v => !double.IsNaN(v)).OrderBy(v => v).ToList();
+                    var c = qc.Where(q => q.Cat == cat).Select(q => Path(gCf, q, q.Utc).Mean).Where(v => !double.IsNaN(v)).OrderBy(v => v).ToList();
+                    if (e.Count == 0 || c.Count == 0) continue;
+                    double wins = 0; foreach (var x in e) foreach (var y in c) wins += x > y ? 1 : x == y ? 0.5 : 0;
+                    W(string.Format(ci, "--- controllo con date proprie, categoria «{0}»: evento {1} tratte, mediana {2:0.0} dB; controllo {3} tratte, mediana {4:0.0} dB; separazione (AUC) {5:0.00}",
+                        cat, e.Count, e[e.Count / 2], c.Count, c[c.Count / 2], wins / ((double)e.Count * c.Count)));
+                    foreach (var thr in new[] { 7.0, 10.0, 13.0, 16.0 })
+                        W(string.Format(ci, "   guadagno medio ≥ {0:0} dB: evento {1:0}% (presi), controllo {2:0}% (falsi allarmi)", thr, 100.0 * e.Count(v => v >= thr) / e.Count, 100.0 * c.Count(v => v >= thr) / c.Count));
+                }
             // 1.4 — ricezioni contro assenze nello stesso periodo (stesse stazioni lontane, ore d'ascolto senza la loro decodifica)
             if (qs.Any(q => q.Cat == "assente") && qs.Any(q => q.Cat == "tropo"))
             {
@@ -206,6 +291,13 @@ public static class Validation
         }
         Refractivity.UseCorrections = true; Refractivity.UseSoftDuct = true; Refractivity.UsePersistence = true;
         Refractivity.UseDuctStat = false; Refractivity.DuctStatMaxDb = 4; Refractivity.DuctStatMinDb = 2; Refractivity.DuctStatElev = false;
+        Refractivity.UseHighPressure = true; Refractivity.UseSeaAir = true; Refractivity.UseMixScatter = true; Refractivity.UseDuctCeiling = true;
+        Refractivity.UseCrplNormal = false; Refractivity.UseItuSuper = false; Refractivity.UseDeepWx = true;
+        if (!anyOk) { W(""); W("NESSUNA configurazione valida: le griglie non si sono lette."); File.WriteAllText(outFile, sb.ToString()); return 3; }
+
+        // ---- 1.8.1: calcolo da punto a punto del programma (strati, condotti, accoppiamento delle antenne) con le altezze del file
+        try { P2pSection(qs, qc, gEv, gCt, gCf, shift, W, ci); }
+        catch (Exception ex) { W("punto a punto: sezione non riuscita: " + ex.Message); }
 
         // ---- ITM (Longley-Rice, NTIA) sulle tratte reali, terreno da Open-Meteo (DEM Copernicus 90 m, 100 punti per tratta):
         // quanti QSO si spiegano con una giornata normale, e se il guadagno previsto copre quello che manca
@@ -260,16 +352,114 @@ public static class Validation
     /// <summary>Bilancio di riferimento per una stazione media in SSB: 100 W, cavo 2 dB per lato, antenne 14 dBi per lato,
     /// rumore −174 + 10·log 2400 + NF 2 dB, rapporto segnale/rumore 3 dB → perdita massima circa 210 dB.</summary>
     const double BudgetSsbDb = 50 - 2 + 14 + 14 - 2 - (-174 + 33.8 + 2 + 3);
+    // 1.8.1: lo stesso impianto in CW, S/N 0 dB in 500 Hz (suggerimento di OK1CDJ: la A1 è una gara solo CW)
+    const double BudgetCwDb = 50 - 2 + 14 + 14 - 2 - (-174 + 27.0 + 2 + 0);
+
+    /// <summary>Altezza dell'antenna dal suolo per l'ITM: dalla quota sul mare del file (meno il suolo del DEM), poi dall'altezza dal suolo, poi 10 m.</summary>
+    static double AntAgl(double agl, double asl, double ground)
+    {
+        if (!double.IsNaN(asl) && asl > 0) return Math.Max(2, Math.Min(500, asl - ground));
+        if (!double.IsNaN(agl) && agl > 0) return Math.Min(500, agl);
+        return 10;
+    }
+
+    /// <summary>
+    /// 1.8.1 — Il calcolo da punto a punto del programma (LinkCalc, come la linguetta «Propria», senza equazione parabolica) sulle tratte
+    /// «tropo»: strati e condotti lungo la tratta, intrappolamento per la banda e accoppiamento delle antenne al condotto, che dipende
+    /// dall'altezza delle stazioni. Su richiesta di OK1CDJ (segnalazione n. 3): con le altezze del file e senza (10 m dal suolo).
+    /// </summary>
+    static void P2pSection(List<Qso> qs, List<Qso> qc, OwnForecast gEv, OwnForecast gCt, OwnForecast gCf, int shift, Action<string> W, CultureInfo ci)
+    {
+        int nMax = int.TryParse(Environment.GetEnvironmentVariable("LIVETROPOVHF_VALIDA_P2P"), out var nm) ? nm : 300;
+        if (nMax <= 0 || gEv == null) return;
+        List<Qso> Sample(List<Qso> l) { if (l == null) return new List<Qso>(); int k = Math.Max(1, (int)Math.Ceiling(l.Count / (double)nMax)); return l.Where((q, i) => i % k == 0).ToList(); }
+        var tq = Sample(qs.Where(q => q.Cat == "tropo").ToList());
+        var tc = Sample(qc?.Where(q => q.Cat == "tropo").ToList());
+        bool hasH = tq.Any(q => q.HasHeights) || tc.Any(q => q.HasHeights);
+        W("");
+        W($"===== Calcolo da punto a punto del programma (come la linguetta «Propria», senza equazione parabolica): {tq.Count} tratte «tropo» =====");
+        W("   guadagno degli strati = perdita di base senza strati − perdita prevista (lo stesso calcolo dà le due); «dentro» = antenna dentro il condotto.");
+        if (hasH) W("   con le altezze: antenna alla quota sul mare del file; se manca, all'altezza dal suolo; se manca anche quella, 10 m dal suolo. Senza: 10 m dal suolo alle due estremità.");
+        using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(300) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("LIVETROPOVHF-validazione/1.8");
+        var srtm = new Srtm(http);
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        LinkResult One(Qso q, OwnForecast g, DateTime t, bool heights)
+        {
+            if (g == null) return null;
+            Station St(string loc, LatLon pos, double agl, double asl)
+            {
+                var st = new Station { Loc = loc, Pos = pos, Precise = false, AglM = 10, AslM = 0, PowerW = 100, CableDb = 1 };
+                if (heights) { if (!double.IsNaN(asl) && asl > 0) st.AslM = asl; else if (!double.IsNaN(agl) && agl > 0) st.AglM = agl; }
+                return st;
+            }
+            int n = Math.Max(2, Math.Min(40, (int)Math.Ceiling(q.Km / 25) + 1));
+            var pp = Geo.GreatCircle(q.A, q.B, n - 1);
+            var prof = pp.Select(x => g.At(x.Lat, x.Lon, t)).ToList();
+            if (prof.Count(x => x != null) < 0.6 * prof.Count) return null;
+            var opt = new LinkCalc.Options { FreqMHz = q.Freq, Utc = t, PersistFrac = pp.Average(x => g.PersistAt(x.Lat, x.Lon, t, q.Freq)) };
+            try
+            {
+                return Task.Run(async () => { CalcLog.Quiet.Value = true; return await LinkCalc.Compute(St(q.LA, q.A, q.AglA, q.AslA), St(q.LB, q.B, q.AglB, q.AslB), opt, srtm, prof, CancellationToken.None, sub: true); })
+                           .GetAwaiter().GetResult();
+            }
+            catch { return null; }
+        }
+        var sets = new List<(string name, List<(Qso q, LinkResult r)> rows)>();
+        void Do(string name, List<Qso> l, OwnForecast g, int addDays, bool heights)
+        {
+            var rows = new List<(Qso, LinkResult)>();
+            foreach (var q in l) { var r = One(q, g, q.Utc.AddDays(addDays), heights); if (r != null && !double.IsNaN(r.LpredDb)) rows.Add((q, r)); }
+            sets.Add((name, rows));
+            W($"   … {name}: {rows.Count} tratte calcolate ({sw.Elapsed.TotalSeconds:0} s)");
+        }
+        Do(hasH ? "evento, con le altezze" : "evento", tq, gEv, 0, true);
+        if (hasH) Do("evento, senza altezze", tq, gEv, 0, false);
+        Do($"stesse tratte {shift} giorni dopo" + (hasH ? ", con le altezze" : ""), tq, gCt, shift, true);
+        if (tc.Count > 0) Do("controllo con date proprie" + (hasH ? ", con le altezze" : ""), tc, gCf, 0, true);
+        double Gain(LinkResult r) => r.LbaseDb - r.LpredDb;
+        string Q(IEnumerable<double> v) { var a = v.Where(x => !double.IsNaN(x)).OrderBy(x => x).ToArray(); if (a.Length == 0) return "—"; double P(double f) => a[(int)Math.Min(a.Length - 1, Math.Floor(f * a.Length))]; return string.Format(ci, "mediana {0:0.0}, 10° {1:0.0}, 90° {2:0.0}", P(0.5), P(0.1), P(0.9)); }
+        foreach (var (name, rows) in sets)
+        {
+            if (rows.Count == 0) continue;
+            int n = rows.Count;
+            W(string.Format(ci, "   {0}: guadagno degli strati (dB) {1}; perdita prevista {2}; condotto come meccanismo {3:0}%; antenne entrambe dentro il condotto {4:0}%; spiegati con il bilancio CW {5:0}%, SSB {6:0}%",
+                name, Q(rows.Select(x => Gain(x.r))), Q(rows.Select(x => x.r.LpredDb)), 100.0 * rows.Count(x => x.r.Mechanism.StartsWith("condotto")) / n,
+                100.0 * rows.Count(x => x.r.DuctCoupled) / n, 100.0 * rows.Count(x => x.r.LpredDb <= BudgetCwDb) / n, 100.0 * rows.Count(x => x.r.LpredDb <= BudgetSsbDb) / n));
+            foreach (var m in rows.GroupBy(x => x.r.Mechanism).OrderByDescending(g => g.Count()).Take(5)) W($"      meccanismo «{m.Key}»: {m.Count()}");
+        }
+        double Auc(List<double> a, List<double> b) { if (a.Count == 0 || b.Count == 0) return double.NaN; double w = 0; foreach (var x in a) foreach (var y in b) w += x > y ? 1 : x == y ? 0.5 : 0; return w / ((double)a.Count * b.Count); }
+        var ev = sets[0].rows;
+        foreach (var (name, rows) in sets.Skip(1).Where(x => !x.name.StartsWith("evento")))
+            W(string.Format(ci, "   separazione evento / {0} (AUC): guadagno degli strati {1:0.00}; perdita prevista (più bassa = meglio) {2:0.00}",
+                name, Auc(ev.Select(x => Gain(x.r)).ToList(), rows.Select(x => Gain(x.r)).ToList()), Auc(ev.Select(x => -x.r.LpredDb).ToList(), rows.Select(x => -x.r.LpredDb).ToList())));
+        if (hasH && sets.Count > 1 && sets[1].name.StartsWith("evento, senza"))
+        {
+            var no = sets[1].rows.ToDictionary(x => x.q, x => x.r);
+            var pair = ev.Where(x => no.ContainsKey(x.q)).Select(x => (x.q, w: x.r, wo: no[x.q])).ToList();
+            if (pair.Count > 0)
+            {
+                W(string.Format(ci, "   effetto delle altezze sull'evento ({0} tratte): perdita prevista con − senza {1}; accoppiamento cambiato in {2} tratte ({3} entrano nel condotto, {4} ne escono)",
+                    pair.Count, Q(pair.Select(x => x.w.LpredDb - x.wo.LpredDb)), pair.Count(x => x.w.DuctCoupled != x.wo.DuctCoupled),
+                    pair.Count(x => x.w.DuctCoupled && !x.wo.DuctCoupled), pair.Count(x => !x.w.DuctCoupled && x.wo.DuctCoupled)));
+                foreach (var x in pair.OrderBy(x => x.w.LpredDb - x.wo.LpredDb).Take(8))
+                    W(string.Format(ci, "      {0:dd/MM HH:mm} {1}–{2} {3:0} km, A {4} m s.l.m.: {5:0.0} dB con le altezze, {6:0.0} senza ({7} / {8}; A {9}, B {10})",
+                        x.q.Utc, x.q.LA, x.q.LB, x.q.Km, double.IsNaN(x.q.AslA) ? "?" : x.q.AslA.ToString("0", ci), x.w.LpredDb, x.wo.LpredDb, x.w.Mechanism, x.wo.Mechanism, x.w.TxVsDuct, x.w.RxVsDuct));
+            }
+        }
+        W($"   tempo del calcolo da punto a punto: {sw.Elapsed.TotalSeconds:0} s");
+    }
 
     static void ItmSection(List<Qso> tq, OwnForecast gEv, OwnForecast gCt, int shift, Action<string> W, CultureInfo ci, Func<OwnForecast, Qso, DateTime, Res> path)
     {
         W("");
-        W($"===== ITM (Longley-Rice, NTIA) sulle tratte reali: campione di {tq.Count} QSO tropo, terreno Open-Meteo 90 m (100 punti), antenne a 10 m, 144 MHz =====");
-        W(string.Format(ci, "   bilancio di riferimento SSB (100 W, 2×14 dBi, cavi 2+2 dB, NF 2 dB, S/N 3 dB in 2,4 kHz): perdita massima {0:0} dB", BudgetSsbDb));
-        var cache = Path.Combine(Path.GetTempPath(), "livetropovhf-quote");
-        Directory.CreateDirectory(cache);
-        using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(60) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("LIVETROPOVHF-validazione/1.3");
+        // 1.8.1: terreno dal DEM Copernicus 30 m del programma (prima Open-Meteo, che si fermava al limite orario dopo poche tratte)
+        // e altezze delle antenne dal file quando ci sono (OK1CDJ, segnalazione n. 3)
+        W($"===== ITM (Longley-Rice, NTIA) sulle tratte reali: campione di {tq.Count} QSO tropo, terreno Copernicus 30 m (100 punti), antenne all'altezza del file o a 10 m =====");
+        W(string.Format(ci, "   bilanci di riferimento: SSB (100 W, 2×14 dBi, cavi 2+2 dB, NF 2 dB, S/N 3 dB in 2,4 kHz) perdita massima {0:0} dB; CW (stessa stazione, S/N 0 dB in 500 Hz) {1:0} dB", BudgetSsbDb, BudgetCwDb));
+        using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(300) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("LIVETROPOVHF-validazione/1.8");
+        var srtm = new Srtm(http);
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var rows = new List<(Qso q, double l50, double l10, double l1, string mode, double gEv, double gCt)>();
         int fail = 0, done = 0; bool limit = false;
@@ -277,27 +467,12 @@ public static class Validation
         {
             if (limit) break;
             var pts = Geo.GreatCircle(q.A, q.B, 99);
-            string key = string.Format(ci, "{0:0.000}_{1:0.000}_{2:0.000}_{3:0.000}.txt", q.A.Lat, q.A.Lon, q.B.Lat, q.B.Lon);
-            string fc = Path.Combine(cache, key);
             double[] hh = null;
             try
             {
-                if (File.Exists(fc)) hh = File.ReadAllText(fc).Split(';').Select(x => double.Parse(x, ci)).ToArray();
-                else
-                {
-                    string url = "https://api.open-meteo.com/v1/elevation?latitude=" + string.Join(",", pts.Select(p => p.Lat.ToString("0.0000", ci))) +
-                                 "&longitude=" + string.Join(",", pts.Select(p => p.Lon.ToString("0.0000", ci)));
-                    for (int att = 0; att < 3 && hh == null; att++)
-                    {
-                        var resp = http.GetAsync(url).GetAwaiter().GetResult();
-                        if ((int)resp.StatusCode == 429) { limit = true; break; }   // limite orario di Open-Meteo: ci si ferma con quello che c'è
-                        if (!resp.IsSuccessStatusCode) break;
-                        var js = System.Text.Json.JsonDocument.Parse(resp.Content.ReadAsStringAsync().GetAwaiter().GetResult());
-                        hh = js.RootElement.GetProperty("elevation").EnumerateArray().Select(e => e.ValueKind == System.Text.Json.JsonValueKind.Number ? e.GetDouble() : 0).ToArray();
-                    }
-                    if (hh != null) File.WriteAllText(fc, string.Join(";", hh.Select(x => x.ToString("0.#", ci))));
-                    Thread.Sleep(150);
-                }
+                srtm.Near = new[] { q.A, q.B };
+                var (h0, ok0) = Task.Run(() => srtm.Heights(pts, CancellationToken.None)).GetAwaiter().GetResult();
+                if (ok0.Count(x => x) >= 0.9 * pts.Count) hh = h0.Select(x => double.IsNaN(x) ? 0 : x).ToArray();
             }
             catch { hh = null; }
             if (hh == null || hh.Length != pts.Count) { fail++; continue; }
@@ -308,10 +483,11 @@ public static class Validation
             bool seaP = seaN >= 0.5 * (np + 1);
             var cl = seaP ? Itm.Climate.MaritimeTemperateSea : Itm.Climate.MaritimeTemperateLand;
             double n0 = seaP ? 350 : 320, eps = seaP ? 81 : 15, sig = seaP ? 5 : 0.005;
-            var a50 = Itm.P2P(10, 10, pfl, cl, n0, q.Freq, false, eps, sig, 13, 50, 50, 50);
+            double HtA = AntAgl(q.AglA, q.AslA, Math.Max(0, hh[0])), HtB = AntAgl(q.AglB, q.AslB, Math.Max(0, hh[np]));
+            var a50 = Itm.P2P(HtA, HtB, pfl, cl, n0, q.Freq, false, eps, sig, 13, 50, 50, 50);
             if (a50.Error != 0) { fail++; continue; }
-            var a10 = Itm.P2P(10, 10, pfl, cl, n0, q.Freq, false, eps, sig, 13, 10, 50, 50);
-            var a01 = Itm.P2P(10, 10, pfl, cl, n0, q.Freq, false, eps, sig, 13, 1, 50, 50);
+            var a10 = Itm.P2P(HtA, HtB, pfl, cl, n0, q.Freq, false, eps, sig, 13, 10, 50, 50);
+            var a01 = Itm.P2P(HtA, HtB, pfl, cl, n0, q.Freq, false, eps, sig, 13, 1, 50, 50);
             rows.Add((q, a50.AdB, a10.AdB, a01.AdB, a50.ModeName, path(gEv, q, q.Utc).Mean, gCt != null ? path(gCt, q, q.Utc.AddDays(shift)).Mean : double.NaN));
             if (++done % 100 == 0) W($"   … {done} tratte ({sw.Elapsed.TotalSeconds:0} s)");
         }
@@ -320,7 +496,8 @@ public static class Validation
         string Q(IEnumerable<double> v) { var a = v.Where(x => !double.IsNaN(x)).OrderBy(x => x).ToArray(); if (a.Length == 0) return "—"; double P(double f) => a[(int)Math.Min(a.Length - 1, Math.Floor(f * a.Length))]; return string.Format(ci, "mediana {0:0.0}, 10° {1:0.0}, 90° {2:0.0}", P(0.5), P(0.1), P(0.9)); }
         W($"   perdita ITM al 50% del tempo (dB): {Q(rows.Select(x => x.l50))}; al 10%: {Q(rows.Select(x => x.l10))}; all'1%: {Q(rows.Select(x => x.l1))}");
         foreach (var m in rows.GroupBy(x => x.mode)) W($"   meccanismo ITM «{m.Key}»: {m.Count()} tratte");
-        double B = BudgetSsbDb;
+        double B = Environment.GetEnvironmentVariable("LIVETROPOVHF_VALIDA_MODO") == "CW" ? BudgetCwDb : BudgetSsbDb;
+        W(string.Format(ci, "   (bilancio usato sotto: {0}, {1:0} dB; LIVETROPOVHF_VALIDA_MODO=CW per il CW)", B == BudgetCwDb ? "CW" : "SSB", B));
         W(string.Format(ci, "   QSO spiegati da una giornata normale (perdita ≤ {0:0} dB): al 50% del tempo {1:0}%, nel 10% migliore {2:0}%, nell'1% migliore {3:0}%",
             B, 100.0 * rows.Count(x => x.l50 <= B) / rows.Count, 100.0 * rows.Count(x => x.l10 <= B) / rows.Count, 100.0 * rows.Count(x => x.l1 <= B) / rows.Count));
         var need = rows.Where(x => x.l50 > B).ToList();
