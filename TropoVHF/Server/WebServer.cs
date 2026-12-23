@@ -135,7 +135,7 @@ public static class WebServer
                 case "/api/paths": body = Paths(T(q["t"]), D(q["f"], 0)); break;
                 default: res.StatusCode = 404; break;
             }
-            byte[] bytes = html != null ? Encoding.UTF8.GetBytes(html) : body != null ? JsonSerializer.SerializeToUtf8Bytes(body) : Array.Empty<byte>();
+            byte[] bytes = html != null ? Encoding.UTF8.GetBytes(html) : body != null ? JsonSerializer.SerializeToUtf8Bytes(body, Json) : Array.Empty<byte>();
             res.ContentType = html != null ? "text/html; charset=utf-8" : "application/json; charset=utf-8";
             res.AddHeader("Cache-Control", "no-store");
             res.OutputStream.Write(bytes, 0, bytes.Length);
@@ -146,6 +146,14 @@ public static class WebServer
         }
         finally { try { res.Close(); } catch { } }
     }
+
+    /// <summary>NaN e infiniti diventano null: il JSON non li ammette (i radiosondaggi senza condotto non hanno base né cima).</summary>
+    sealed class NanNull : System.Text.Json.Serialization.JsonConverter<double>
+    {
+        public override double Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o) => r.TokenType == JsonTokenType.Null ? double.NaN : r.GetDouble();
+        public override void Write(Utf8JsonWriter w, double v, JsonSerializerOptions o) { if (double.IsNaN(v) || double.IsInfinity(v)) w.WriteNullValue(); else w.WriteNumberValue(v); }
+    }
+    static readonly JsonSerializerOptions Json = new() { Converters = { new NanNull() } };
 
     static double D(string s, double def) => double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : def;
     static DateTime T(string s) => DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var t) ? DateTime.SpecifyKind(t, DateTimeKind.Utc) : DateTime.UtcNow;
