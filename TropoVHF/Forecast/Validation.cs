@@ -63,9 +63,9 @@ public static class Validation
         var ci = CultureInfo.InvariantCulture;
         var qs = ReadFile(inFile, ci);
         var qc = ctrlFile != null && File.Exists(ctrlFile) ? ReadFile(ctrlFile, ci) : null;
-        W($"VALIDAZIONE su {qs.Count} collegamenti da {Path.GetFileName(inFile)} — LIVETROPOVHF {Core.ErrorLog.Version}");
+        W($"VALIDAZIONE su {qs.Count} collegamenti da {System.IO.Path.GetFileName(inFile)} — LIVETROPOVHF {Core.ErrorLog.Version}");
         if (qs.Any(q => q.HasHeights)) W($"altezze d'antenna nel file: {qs.Count(q => !double.IsNaN(q.AslA) || !double.IsNaN(q.AglA))} collegamenti per l'estremità A, {qs.Count(q => !double.IsNaN(q.AslB) || !double.IsNaN(q.AglB))} per la B");
-        if (qc != null) W($"controllo con date proprie: {qc.Count} collegamenti da {Path.GetFileName(ctrlFile)}");
+        if (qc != null) W($"controllo con date proprie: {qc.Count} collegamenti da {System.IO.Path.GetFileName(ctrlFile)}");
         if (qs.Count == 0) { File.WriteAllText(outFile, sb.ToString()); return 1; }
         var d0 = qs.Min(q => q.Utc).Date; var d1 = qs.Max(q => q.Utc).Date;
         double la1 = qs.Min(q => Math.Min(q.A.Lat, q.B.Lat)) - 0.5, la2 = qs.Max(q => Math.Max(q.A.Lat, q.B.Lat)) + 0.5;
