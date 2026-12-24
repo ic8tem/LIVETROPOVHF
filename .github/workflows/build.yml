@@ -289,7 +289,10 @@ jobs:
   macos:
     runs-on: macos-latest
     if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release' || github.event_name == 'workflow_dispatch'
+    # 25/12/2026, approvata dall'autore: se GitHub non assegna un Mac, Windows e Linux escono lo stesso; i file Mac si aggiungono dopo
+    continue-on-error: true
     strategy:
+      fail-fast: false
       matrix:
         rid: [ osx-arm64, osx-x64 ]
     steps:
@@ -330,7 +333,8 @@ jobs:
           path: dist/*
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release'
+    # i Mac possono mancare (si aggiungono dopo); Windows e Linux sono obbligatori
+    if: ${{ !cancelled() && needs.windows.result == 'success' && needs.windows7.result == 'success' && needs.linux.result == 'success' && needs.raspberry.result == 'success' && needs.alpine.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release') }}
     needs: [ windows, windows7, linux, raspberry, alpine, macos ]
     runs-on: ubuntu-latest
     steps:
@@ -341,6 +345,12 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Avviso se mancano i pacchetti Mac
+        run: |
+          if [ "$(ls dist/*-mac-*.dmg 2>/dev/null | wc -l)" -lt 2 ]; then
+            echo "::warning::mancano pacchetti Mac"
+            echo "NOTA_MAC=- Mac: alcuni pacchetti di questa versione arrivano più tardi. / Some Mac packages will follow later." >> $GITHUB_ENV
+          fi
       - uses: softprops/action-gh-release@v2
         with:
           name: LIVETROPOVHF ${{ env.VER }}
@@ -361,6 +371,7 @@ jobs:
             - Alpine Linux (musl): LIVETROPOVHF-...-alpine-x64.tar.gz o -alpine-arm64.tar.gz (serve apk add icu-libs fontconfig).
             - Raspberry Pi 3/4/5: livetropovhf_..._arm64.deb (64 bit) o livetropovhf_..._armhf.deb (32 bit), oppure i tar.gz -raspberry-pi-64bit / -32bit.
             - Mac: LIVETROPOVHF-...-mac-apple-silicon.dmg o -mac-intel.dmg: aprire il .dmg, clic destro su "Installa LIVETROPOVHF.command" > Apri; oppure l'app.zip.
+            ${{ env.NOTA_MAC }}
           files: dist/*
       - name: Togli dalla Release i file che non sono pacchetti
         env:
