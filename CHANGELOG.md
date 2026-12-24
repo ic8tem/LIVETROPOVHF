@@ -4,6 +4,9 @@ Le versioni 0.x sono beta: compilate dall'autore per prova, non pubblicate come 
 Numerazione: la cifra centrale sale con le funzioni nuove, l'ultima con le sole correzioni.
 Fino alla 0.3.0 il programma si chiamava "Previsione Tropo VHF" (TropoVHF).
 
+## 1.8.3 — 24/12/2026
+- Pulsanti GitHub (la pagina del programma) e Ko-fi nella finestra principale.
+
 ## 1.8.2 — 23/12/2026
 - Interfaccia anche in sloveno (Slovenščina), 38 lingue in tutto. Le guide restano nelle lingue di prima: in sloveno si vedono in inglese.
 - Contiene anche le novità della 1.8.1, che non era uscita.
