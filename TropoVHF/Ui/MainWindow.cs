@@ -883,6 +883,15 @@ public sealed partial class MainWindow : Window
         }
         DockPanel.SetDock(sp, Dock.Left);
         band.Children.Add(sp);
+        // pulsanti Ko-fi e GitHub, a destra nel fascione
+        foreach (var (text, url) in new[] { ("♥ Ko-fi", "https://ko-fi.com/ic8tem"), ("GitHub", "https://github.com/ic8tem/LIVETROPOVHF") })
+        {
+            var b = OutlineButton(text, () => OpenUrl(url));
+            b.Padding = new Thickness(12, 4); b.Margin = new Thickness(0, 0, 8, 0); b.VerticalAlignment = VerticalAlignment.Center;
+            ToolTip.SetTip(b, url);
+            DockPanel.SetDock(b, Dock.Right);
+            band.Children.Add(b);
+        }
         var note = TB(Lang.T("tab.note"), 12, Color.FromArgb(200, _th.BandFg.R, _th.BandFg.G, _th.BandFg.B));
         note.Margin = new Thickness(0, 0, 14, 0);
         DockPanel.SetDock(note, Dock.Right);

@@ -649,6 +649,9 @@ public sealed partial class MainForm : Form
             _tabButtons[g] = b;
             row.Controls.Add(b);
         }
+        // pulsanti GitHub e Ko-fi, dopo le linguette
+        foreach (var (text, url) in new[] { ("GitHub", "https://github.com/ic8tem/LIVETROPOVHF"), ("♥ Ko-fi", "https://ko-fi.com/ic8tem") })
+            row.Controls.Add(Btn(text, () => { try { System.Diagnostics.Process.Start(url); } catch { } }, false));
         // barra delle sotto-linguette: la aggiunge BuildUi subito sotto il fascione
         _subBar = Flow(C(_th.Page)); _subBar.Padding = new Padding(8, 4, 8, 4);
         _shownGroup = "";
