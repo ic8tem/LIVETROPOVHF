@@ -1,10 +1,16 @@
 # Riprova dei Mac (25/12/2026, approvata dall'autore): ogni tanto GitHub non ha Mac liberi e la build resta senza
-# i pacchetti Mac. Ogni ora si guarda l'ultima build di rilascio (ramo release o tag vX.Y.Z): se sono falliti solo
+# i pacchetti Mac. Si guarda l'ultima build di rilascio (ramo release o tag vX.Y.Z): se sono falliti solo
 # i Mac, e solo perche' GitHub non li ha assegnati, si rifanno solo quelli e il passo che pubblica.
 # Windows e Linux non si ricompilano. Al massimo 10 tentativi per build; un errore vero di compilazione non si riprova.
 name: riprova-mac
 
+# Parte 20 minuti dopo una build fallita, ogni ora (GitHub spesso ritarda) e con un push sul ramo riprova-mac (non compila nulla).
 on:
+  workflow_run:
+    workflows: [ build ]
+    types: [ completed ]
+  push:
+    branches: [ riprova-mac ]
   schedule:
     - cron: '36 * * * *'
   workflow_dispatch:
@@ -18,9 +24,13 @@ concurrency:
 
 jobs:
   riprova:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'failure'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     steps:
+      - name: Venti minuti di pausa, perche' si liberi un Mac
+        if: github.event_name == 'workflow_run'
+        run: sleep 1200
       - name: Rifa' i Mac mancanti dell'ultima build di rilascio
         env:
           GH_TOKEN: ${{ github.token }}
