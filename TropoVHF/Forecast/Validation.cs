@@ -15,7 +15,9 @@ public static class Validation
     sealed class Qso { public DateTime Utc; public LatLon A, B; public string LA = "", LB = "", Cat = ""; public double Km, Freq, Snr = double.NaN; }
     sealed class Res { public double Mean = double.NaN, Frac10 = double.NaN, Max = double.NaN, Stab = double.NaN; public int Subs, Sci, N; }
 
-    public static int Run(string inFile, string outFile)
+    /// <summary>Esito: 0 bene, 1 nessun collegamento, 2 nessuna configurazione calcolata, 3 qualche configurazione saltata o senza
+    /// confronto perché la griglia non si è scaricata. handler: risposte finte per la prova senza rete (tools/validazione).</summary>
+    public static int Run(string inFile, string outFile, HttpMessageHandler handler = null)
     {
         var sb = new StringBuilder();
         void W(string s) { sb.AppendLine(s); Console.WriteLine(s); try { File.WriteAllText(outFile, sb.ToString()); } catch { } }
@@ -41,7 +43,8 @@ public static class Validation
         var ct = new HistCase { Name = $"confronto +{shift} giorni", StartUtc = ev.StartUtc.AddDays(shift), Days = days, LatMin = la1, LatMax = la2, LonMin = lo1, LonMax = lo2 };
         W($"riquadro {la1:0.0}–{la2:0.0} N, {lo1:0.0}–{lo2:0.0} E; evento {days} giorni dal {d0:dd/MM/yyyy}; confronto stesse tratte e ore {shift} giorni dopo");
 
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(180) };
+        using var http = handler != null ? new HttpClient(handler) : new HttpClient();
+        http.Timeout = TimeSpan.FromSeconds(180);
         http.DefaultRequestHeaders.UserAgent.ParseAdd("LIVETROPOVHF-validazione/1.3");
         OwnForecast Load(HistCase h)
         {
@@ -53,8 +56,7 @@ public static class Validation
         }
         // base 1.3.1: le novità della 1.3.2 spente, si accendono una alla volta più sotto
         Refractivity.UseDuctCeiling = false; Refractivity.UseHighPressure = false; Refractivity.UseSeaAir = false; Refractivity.UseMixScatter = false; Refractivity.UseCrplNormal = false; Refractivity.UseItuSuper = false; Refractivity.UseDeepWx = false; Refractivity.UseDuctStat = false;
-        var gEv = Load(ev); var gCt = Load(ct);
-        if (gEv == null) { File.WriteAllText(outFile, sb.ToString()); return 2; }
+        OwnForecast gEv = null, gCt = null;
 
         Res Path(OwnForecast g, Qso q, DateTime t)
         {
@@ -101,6 +103,14 @@ public static class Validation
         // così una validazione resta entro il limite orario di Open-Meteo
         if (Environment.GetEnvironmentVariable("LIVETROPOVHF_VALIDA_SOLO_PREDEFINITA") == "1")
             configs = configs.Where(c => c.name.Contains("predefinita")).ToArray();
+        // se la prima configurazione rilegge comunque le griglie, scaricarle anche qui consumerebbe il limite di Open-Meteo per niente
+        if (!configs[0].reload)
+        {
+            gEv = Load(ev);
+            if (gEv == null) { File.WriteAllText(outFile, sb.ToString()); return 2; }
+            gCt = Load(ct);
+        }
+        var skipped = new List<string>(); var noControl = new List<string>();
         foreach (var cf in configs)
         {
             Refractivity.UseSoftDuct = cf.soft; Refractivity.UseCorrections = cf.corr; Refractivity.UsePersistence = cf.pers;
@@ -112,10 +122,22 @@ public static class Validation
             Refractivity.DuctStatMaxDb = cf.name.Contains("forte") ? 6 : 4;
             Refractivity.DuctStatMinDb = cf.name.Contains("forte") ? 3 : cf.name.Contains("solo in più") ? 0 : 2;
             Refractivity.DuctStatElev = cf.name.Contains("sopraelevato");
-            if (cf.reload) { gEv = Load(ev) ?? gEv; gCt = Load(ct) ?? gCt; }
+            // segnalazione 1 di OK1CDJ: se la griglia non si scarica non si tiene quella di prima, che è analizzata con le regole di
+            // un'altra configurazione. Senza griglia restano anche le configurazioni seguenti che non rileggono, fino alla prossima riuscita
+            if (cf.reload) { gEv = Load(ev); gCt = gEv != null ? Load(ct) : null; }
             bool corr = cf.detail;
             W("");
             W($"===== {cf.name} =====");
+            if (gEv == null)
+            {
+                W("   NON CALCOLATA: la griglia dell'evento non si è scaricata (vedi sopra)");
+                skipped.Add(cf.name); continue;
+            }
+            if (gCt == null)
+            {
+                W("   ATTENZIONE: la griglia del confronto non si è scaricata (vedi sopra): vale solo l'evento, niente falsi allarmi né separazione");
+                noControl.Add(cf.name);
+            }
             if (cf.name.StartsWith("1.7.0:"))
             {
                 // probabilità di condotto media lungo la tratta, da sola: evento contro confronto (stesse tratte 14 giorni dopo)
@@ -211,6 +233,15 @@ public static class Validation
         Refractivity.UseCorrections = true; Refractivity.UseSoftDuct = true; Refractivity.UsePersistence = true;
         Refractivity.UseDuctStat = false; Refractivity.DuctStatMaxDb = 4; Refractivity.DuctStatMinDb = 2; Refractivity.DuctStatElev = false;
 
+        if (skipped.Count + noControl.Count > 0)
+        {
+            W("");
+            W($"===== VALIDAZIONE INCOMPLETA: {skipped.Count} configurazioni non calcolate, {noControl.Count} senza confronto =====");
+            foreach (var n in skipped) W($"   non calcolata: {n}");
+            foreach (var n in noControl) W($"   senza confronto: {n}");
+        }
+        if (skipped.Count == configs.Length) return 2;
+
         // ---- ITM (Longley-Rice, NTIA) sulle tratte reali, terreno da Open-Meteo (DEM Copernicus 90 m, 100 punti per tratta):
         // quanti QSO si spiegano con una giornata normale, e se il guadagno previsto copre quello che manca
         try { var tq0 = qs.Where(q => q.Cat == "tropo").ToList(); int everyN = Math.Max(1, tq0.Count / 150); ItmSection(tq0.Where((q, i) => i % everyN == 0).ToList(), gEv, gCt, shift, W, ci, Path); }
@@ -218,7 +249,8 @@ public static class Validation
 
         // ---- equazione parabolica nel profilo M del GFS: guadagno rispetto all'atmosfera standard, evento contro confronto
         // (lenta: circa 10 minuti; si rilancia con LIVETROPOVHF_VALIDA_PE=1)
-        if (Environment.GetEnvironmentVariable("LIVETROPOVHF_VALIDA_PE") == "1")
+        if (gEv == null) W("equazione parabolica e guadagno previsto nell'ITM: non calcolati, manca la griglia dell'evento");
+        else if (Environment.GetEnvironmentVariable("LIVETROPOVHF_VALIDA_PE") == "1")
         {
             var tq = qs.Where(q => q.Cat == "tropo").ToList();
             int every = Math.Max(1, tq.Count / 100);
@@ -258,7 +290,7 @@ public static class Validation
         }
 
         try { File.WriteAllText(outFile, sb.ToString()); } catch { }
-        return 0;
+        return skipped.Count + noControl.Count > 0 ? 3 : 0;
     }
 
     /// <summary>Bilancio di riferimento per una stazione media in SSB: 100 W, cavo 2 dB per lato, antenne 14 dBi per lato,
