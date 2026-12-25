@@ -97,6 +97,10 @@ public static class Validation
             ("1.7.0 sopraelevato: probabilità di condotto sopraelevato (+4 / −2 dB)", true, true, true, false, 5, false),
             ("1.7.0 sopraelevato forte: probabilità di condotto sopraelevato (+6 / −3 dB)", true, true, true, false, 5, false),
         };
+        // solo la configurazione predefinita (LIVETROPOVHF_VALIDA_SOLO_PREDEFINITA=1): due griglie riscaricate invece di dieci,
+        // così una validazione resta entro il limite orario di Open-Meteo
+        if (Environment.GetEnvironmentVariable("LIVETROPOVHF_VALIDA_SOLO_PREDEFINITA") == "1")
+            configs = configs.Where(c => c.name.Contains("predefinita")).ToArray();
         foreach (var cf in configs)
         {
             Refractivity.UseSoftDuct = cf.soft; Refractivity.UseCorrections = cf.corr; Refractivity.UsePersistence = cf.pers;
